@@ -93,6 +93,10 @@
         .info-body td.l, .info-body th.l { text-align: left; }
         .info-body .fam { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px; margin-bottom: 8px; }
         .info-body .fam img { width: 110px; height: 80px; object-fit: cover; border-radius: 6px; flex: none; }
+        .oa-pin-wrap { background: none; border: none; }
+        .oa-pin { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; box-sizing: border-box; transition: transform .12s; }
+        .oa-pin svg { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .oa-pin.sel { transform: scale(1.2); box-shadow: 0 0 0 3px #0284c7, 0 2px 6px rgba(0,0,0,.5); }
         .commune-label { background: transparent; border: 0; box-shadow: none; padding: 0; font-weight: 700; font-size: 11px; color: #334155; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
         .commune-label::before { display: none; }
     </style>
@@ -144,6 +148,7 @@
                     <i data-lucide="chart-pie" class="w-3.5 h-3.5 text-sky-600"></i><span>Statistiques du réseau</span>
                 </button>
                 <div class="grid grid-cols-4 gap-1" id="viewTabs"></div>
+                <div class="hidden grid grid-cols-2 gap-1" id="oaViewTabs"></div>
             </div>
 
             <div id="scopeBar" class="px-3.5 py-2.5 bg-white border-b border-slate-200 space-y-2 shrink-0">
@@ -163,6 +168,18 @@
                     <button onclick="document.getElementById('globalSearchInput').value=''; rerenderMap();" class="absolute right-2.5 top-1.5 text-slate-400 hover:text-slate-600 text-xs" title="Effacer la recherche">✕</button>
                 </div>
                 <label class="flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer"><input type="checkbox" id="viewportOnly" onchange="onViewportToggle()"> Limiter les statistiques à l'emprise visible de la carte</label>
+            </div>
+
+            <div id="oaScopeBar" class="hidden px-3.5 py-2.5 bg-white border-b border-slate-200 space-y-2 shrink-0">
+                <div>
+                    <label for="oaCommune" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Commune</label>
+                    <select id="oaCommune" onchange="rerenderMap(true)" class="w-full bg-white border border-slate-300 text-slate-800 text-xs rounded-lg p-1.5 font-medium outline-none focus:ring-2 focus:ring-sky-500"><option value="ALL">Toutes</option></select>
+                </div>
+                <div class="relative">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2"></i>
+                    <input type="text" id="oaSearch" oninput="rerenderMap()" placeholder="Rechercher un n° d'ouvrage, adresse, type…" class="w-full pl-8 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:ring-2 focus:ring-sky-500 outline-none">
+                    <button onclick="document.getElementById('oaSearch').value=''; rerenderMap();" class="absolute right-2.5 top-1.5 text-slate-400 hover:text-slate-600 text-xs" title="Effacer la recherche">✕</button>
+                </div>
             </div>
 
             <div id="chausseeViewsContainer" class="flex-1 overflow-y-auto p-3.5 space-y-4 custom-scrollbar">
@@ -282,6 +299,31 @@
 
             </div>
 
+            <div id="ouvragesViewsContainer" class="hidden flex-1 overflow-y-auto p-3.5 space-y-3 custom-scrollbar">
+                <div id="oaMissing" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2.5 text-amber-900 text-xs leading-relaxed">
+                    <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                    <div><span class="font-semibold block" id="oaMissingTitle"></span><span id="oaMissingDesc" class="text-amber-800"></span></div>
+                </div>
+                <div id="oaPanel-patrimoine" class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Données patrimoniales</h2>
+                        <span class="text-[10px] text-slate-400">Un point par ouvrage</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">Cliquez sur un ouvrage de la carte pour ouvrir sa fiche d'identité (adresse, n° d'ouvrage, type, matériaux, état et date du diagnostic).</p>
+                    <div id="oaTypeSummary" class="space-y-1.5"></div>
+                </div>
+                <div id="oaPanel-etat" class="hidden space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">État des ouvrages</h2>
+                        <span class="text-[10px] text-slate-400">Dégradé selon la note</span>
+                    </div>
+                    <div id="oaEtatSummary" class="space-y-1.5"></div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
+                        <p class="text-[11px] text-slate-500">Colonne lue : <b id="oaEtatCol" class="text-slate-700">—</b>, modifiable depuis la fiche de l'ouvrage.</p>
+                    </div>
+                </div>
+            </div>
+
             <div id="otherObjectPlaceholder" class="hidden flex-1 p-6 flex flex-col items-center justify-center text-center space-y-3 bg-slate-50/50">
                 <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center"><i data-lucide="construction" class="w-6 h-6"></i></div>
                 <h3 id="placeholderObjTitle" class="font-bold text-sm text-slate-800">Module</h3>
@@ -301,7 +343,7 @@
             <div id="mapLegend" class="absolute bottom-5 left-4 z-[1000] bg-white/95 backdrop-blur-md p-3 rounded-xl shadow-lg border border-slate-200 min-w-[200px] max-w-[270px] text-xs">
                 <div class="font-bold text-slate-800 pb-1.5 mb-2 border-b border-slate-100 flex items-center justify-between gap-2">
                     <span id="legendTitle">Légende</span>
-                    <span class="text-[10px] font-normal text-slate-400">Chaussée</span>
+                    <span id="legendObj" class="text-[10px] font-normal text-slate-400">Chaussée</span>
                 </div>
                 <div id="legendBody" class="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar"></div>
                 <div class="mt-2 pt-2 border-t border-slate-100 space-y-1">
@@ -339,7 +381,7 @@
 
             <div id="segEmpty" class="hidden flex-1 p-6 flex flex-col items-center justify-center text-center space-y-2 text-slate-500">
                 <i data-lucide="mouse-pointer-click" class="w-7 h-7 text-slate-400"></i>
-                <p class="text-xs leading-relaxed max-w-[220px]">Cliquez sur un segment de la carte pour afficher sa fiche et pouvoir l'éditer.</p>
+                <p id="segEmptyText" class="text-xs leading-relaxed max-w-[220px]">Cliquez sur un segment de la carte pour afficher sa fiche et pouvoir l'éditer.</p>
             </div>
 
             <div id="segContent" class="hidden flex-1 min-h-0 flex flex-col">
@@ -380,6 +422,22 @@
                     <button onclick="zoomToSelectedSegment()" class="text-sky-600 hover:text-sky-800 font-semibold flex items-center gap-1">
                         <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Zoomer sur le segment
                     </button>
+                </div>
+            </div>
+
+            <!-- Fiche d'un ouvrage d'art -->
+            <div id="oaContent" class="hidden flex-1 min-h-0 flex flex-col">
+                <div class="bg-slate-900 text-white p-3.5">
+                    <div class="flex items-center gap-1.5">
+                        <span id="oaBadge" class="bg-teal-600 text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase">--</span>
+                        <span id="oaCommuneHead" class="text-[11px] text-slate-300 truncate"></span>
+                    </div>
+                    <h2 id="oaTitle" class="font-bold text-sm mt-1 truncate"></h2>
+                    <div id="oaSub" class="text-[11px] text-slate-400 mt-1 truncate"></div>
+                </div>
+                <div id="oaBody" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 custom-scrollbar text-xs"></div>
+                <div class="p-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end text-[11px]">
+                    <button onclick="zoomToSelectedOA()" class="text-sky-600 hover:text-sky-800 font-semibold flex items-center gap-1"><i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Zoomer sur l'ouvrage</button>
                 </div>
             </div>
 
@@ -503,7 +561,22 @@ const FIELDS = [
     { k: 'technique',   g: 'Travaux réalisés',     label: 'Technique mise en œuvre',         c: ['Technique_realisee', 'technique_realisee', 'technique', 'technique_travaux'], t: 'Text', kind: 'choice', opts: TECHNIQUES, custom: true },
     { k: 'date_releve', g: 'Relevé',               label: 'Année du relevé',                 c: ['Date_releve', 'date_relev', 'date_releve'], t: 'Text', kind: 'text' }
 ];
+// Ouvrages d'art : table de points et champs proposés pour l'affectation.
+const OA_FIELDS = [
+    { k: 'n_ouvrage',  label: 'N° de l\'ouvrage',        c: ['n_ouvrage', 'num_ouvrage', 'numero_ouvrage', 'ouvrage'] },
+    { k: 'ident',      label: 'Identifiant',              c: ['ID', 'fid', 'id_ouvrage'] },
+    { k: 'commune',    label: 'Commune',                  c: ['commune', 'nom_offici'] },
+    { k: 'adresse',    label: 'Adresse',                  c: ['adresse', 'localisation', 'lieu_dit'] },
+    { k: 'voie',       label: 'Voie (n° VIC)',            c: ['n_vic', 'voie', 'num_voie'] },
+    { k: 'type',       label: 'Type d\'ouvrage',          c: ['type_ouvrage', 'type'] },
+    { k: 'materiaux',  label: 'Matériaux',                c: ['materiaux', 'materiau'] },
+    { k: 'cours_eau',  label: 'Cours d\'eau franchi',     c: ['cours_d_eau', 'cours_eau', 'franchissement'] },
+    { k: 'etat',       label: 'Note d\'état de l\'ouvrage (modifiable)', c: ['etat_general', 'note_etat', 'etat_ouvrage', 'etat'] },
+    { k: 'etat_date',  label: 'Date du diagnostic de l\'état', c: ['date_dernier_diagnostic_etat', 'date_dernier_diag_etat', 'date_diagnostic_etat', 'date_diag_etat', 'date_dernier_diagnostic', 'date_dernier_diag', 'date_diagnostic', 'date_diag', 'diag_date', 'diag_cor_2016_date', 'diag_cor_2026_date'] },
+    { k: 'obs',        label: 'Observations',             c: ['obs', 'observation', 'observations', 'commentaire'] }
+];
 const POLY_FIELDS = {
+    ouvrages: OA_FIELDS,
     sols:  [{ k: 'sol_type',   label: 'Type de sol support', c: ['type_sol', 'sol', 'nature', 'libelle'] },
             { k: 'portance',   label: 'Portance',            c: ['portance'] }],
     aleas: [{ k: 'alea_type',  label: 'Type d\'aléa',        c: ['type_alea', 'alea', 'risque', 'libelle'] },
@@ -516,10 +589,11 @@ const ROLES = [
     { k: 'chaussee', label: '1. Chaussée (segments linéaires)',      dot: 'bg-sky-600 rounded-full',   hint: /segment|chauss|filaire|troncon|voie/i },
     { k: 'sols',     label: '2. Types de sol support (polygones)',   dot: 'bg-orange-500 rounded-sm',  hint: /sol|geol|portance/i },
     { k: 'aleas',    label: '3. Zonage aléas naturels (polygones)',  dot: 'bg-rose-600 rounded-sm',    hint: /alea|risque|rga|inond/i },
-    { k: 'communes', label: '4. Limites communales (polygones)',     dot: 'border-2 border-slate-600 rounded-sm', hint: /commune|limite|admin|delim|insee/i }
+    { k: 'communes', label: '4. Limites communales (polygones)',     dot: 'border-2 border-slate-600 rounded-sm', hint: /commune|limite|admin|delim|insee/i },
+    { k: 'ouvrages', label: '5. Ouvrages d\'art (points)',            dot: 'bg-teal-600 rounded-full', hint: /ouvrage|(^|[^a-z])oa([^a-z]|$)|pont|(^|[^a-z])ia([^a-z]|$)/i }
 ];
 const OBJECTS = {
-    chaussee: ['Chaussée', 'route'], ouvrages: ['Ouvrages d\'art', 'landmark'],
+    chaussee: ['Chaussée', 'route'], ouvrages: ['Ouvrages d\'art', 'bridge'],
     signalisation: ['Signalisation verticale', 'signpost'], assainissement: ['Assainissement', 'droplets']
 };
 const VIEW_TABS = [
@@ -552,25 +626,27 @@ let isGristMode = false, READY = false, BOUND_TABLE = null;
 let CACHE = {};                                   // tables disponibles { id: {cols,data,rowIds,geomCol,count,source} }
 let CFG = defaultCfg();                           // configuration persistée
 let DRAFT = null;                                 // copie de travail dans la modale
-let ASSIGNED = { chaussee: [], sols: [], aleas: [], communes: [] };
+let ASSIGNED = { chaussee: [], sols: [], aleas: [], communes: [], ouvrages: [] };
 let communesLayer = null;
-let polygonBgLayerGroup = null, roadLayerGroup = null, nodesLayerGroup = null;
+let polygonBgLayerGroup = null, roadLayerGroup = null, nodesLayerGroup = null, oaLayerGroup = null;
+let selectedOA = null, selectedOAUid = null, currentOAView = 'patrimoine', oaEditing = false, LAST_OA_EDIT = null;
+const OA_MARKERS = new Map();
 let LAYERS = new Map();                           // uid -> couche Leaflet des segments
 let EV = null;                                    // évaluateur de style courant
 let currentObject = 'chaussee', currentViewTab = 'patrimoine';
 let currentPatrimoineMode = 'filaire', currentUsageMode = 'trafic', currentPathoMode = 'pathologie_individuelle', currentProgMode = 'solution';
 let currentCategoryFilter = 'ALL';
-let rightMode = 'segment', editing = false, COLMAP = { chaussee: {}, sols: {}, aleas: {}, communes: {} }, LAST_EDIT = null, PENDING = null, statsForm = 'pie', statsUnit = 'km';
+let rightMode = 'segment', editing = false, COLMAP = { chaussee: {}, sols: {}, aleas: {}, communes: {}, ouvrages: {} }, LAST_EDIT = null, PENDING = null, statsForm = 'pie', statsUnit = 'km';
 let selectedFeature = null, selectedUid = null, currentInspectorTab = 'patrimoine';
 
 function defaultCfg() {
-    return { tables: {}, map: { chaussee: {}, sols: {}, aleas: {}, communes: {} }, prio: { high: 5, med: 3 } };
+    return { tables: {}, map: { chaussee: {}, sols: {}, aleas: {}, communes: {}, ouvrages: {} }, prio: { high: 5, med: 3 } };
 }
 function mergeCfg(o) {
     const d = defaultCfg();
     if (!o || typeof o !== 'object') return d;
     const out = { tables: { ...d.tables, ...(o.tables || {}) },
-             map: { chaussee: { ...(o.map?.chaussee || {}) }, sols: { ...(o.map?.sols || {}) }, aleas: { ...(o.map?.aleas || {}) }, communes: { ...(o.map?.communes || {}) } },
+             map: { chaussee: { ...(o.map?.chaussee || {}) }, sols: { ...(o.map?.sols || {}) }, aleas: { ...(o.map?.aleas || {}) }, communes: { ...(o.map?.communes || {}) }, ouvrages: { ...(o.map?.ouvrages || {}) } },
              prio: { ...d.prio, ...(o.prio || {}) } };
     const c = out.map.chaussee;                              // ancien champ « âge » = année de construction
     if (Object.prototype.hasOwnProperty.call(c, 'age')) { if (!('annee_constr' in c)) c.annee_constr = c.age; delete c.age; }
@@ -587,7 +663,7 @@ function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<':
    ========================================================================= */
 function parseWKT(s) {
     s = s.replace(/^SRID=\d+;/i, '').trim();
-    const m = s.match(/^(MULTILINESTRING|LINESTRING|MULTIPOLYGON|POLYGON)\s*(?:ZM|Z|M)?\s*(\(.*\))\s*$/is);
+    const m = s.match(/^(MULTILINESTRING|LINESTRING|MULTIPOLYGON|POLYGON|MULTIPOINT|POINT)\s*(?:ZM|Z|M)?\s*(\(.*\))\s*$/is);
     if (!m) return null;
     const type = m[1].toUpperCase();
     const strip = t => t.trim().replace(/^\(+/, '').replace(/\)+$/, '');
@@ -596,11 +672,13 @@ function parseWKT(s) {
     const rings = t => t.split(/\)\s*,\s*\(/).map(line);
     const body = strip(m[2]);
     let coordinates;
-    if (type === 'LINESTRING') coordinates = line(body);
+    if (type === 'POINT') coordinates = pt(body);
+    else if (type === 'MULTIPOINT') coordinates = line(body.replace(/[()]/g, ''));
+    else if (type === 'LINESTRING') coordinates = line(body);
     else if (type === 'MULTILINESTRING' || type === 'POLYGON') coordinates = rings(body);
     else coordinates = body.split(/\)\)\s*,\s*\(\(/).map(rings);
     const bad = JSON.stringify(coordinates).includes('null');
-    return bad ? null : { type: type === 'LINESTRING' ? 'LineString' : type === 'MULTILINESTRING' ? 'MultiLineString' : type === 'POLYGON' ? 'Polygon' : 'MultiPolygon', coordinates };
+    return bad ? null : { type: type === 'POINT' ? 'Point' : type === 'MULTIPOINT' ? 'MultiPoint' : type === 'LINESTRING' ? 'LineString' : type === 'MULTILINESTRING' ? 'MultiLineString' : type === 'POLYGON' ? 'Polygon' : 'MultiPolygon', coordinates };
 }
 
 function parseGeometry(raw) {
@@ -671,13 +749,14 @@ function buildFeatures(tableId, role) {
     return out;
 }
 
+const geomWanted = role => role === 'chaussee' ? 'LineString' : role === 'ouvrages' ? 'Point' : 'Polygon';
 function autoPick(role) {
     const ids = Object.keys(CACHE);
     const wantLine = role === 'chaussee';
-    const ok = id => wantLine ? CACHE[id].geomType.includes('LineString') : CACHE[id].geomType.includes('Polygon');
+    const ok = id => CACHE[id].geomType.includes(geomWanted(role));
     const cands = ids.filter(ok);
     const hint = ROLES.find(r => r.k === role).hint;
-    return cands.find(id => hint.test(id)) || (wantLine ? cands[0] : '') || '';
+    return cands.find(id => hint.test(id)) || ((wantLine || role === 'ouvrages') ? cands[0] : '') || '';
 }
 
 function applyConfig(zoom) {
@@ -690,10 +769,15 @@ function applyConfig(zoom) {
     updateCommuneFilter();
     updateAleaFilterOptions();
     updatePrioBounds();
+    updateOACommunes();
     renderCommunesLayer();
     if (selectedUid) {                                       // la fiche ouverte pointe vers le nouvel objet issu de la table
         selectedFeature = ASSIGNED.chaussee.find(f => uidOf(f) === selectedUid) || null;
         if (selectedFeature) switchInspectorTab(currentInspectorTab); else closeInspector();
+    }
+    if (selectedOAUid) {
+        selectedOA = ASSIGNED.ouvrages.find(f => uidOf(f) === selectedOAUid) || null;
+        if (selectedOA) renderOAPane(); else closeInspector();
     }
     rerenderMap();
     if (zoom) zoomToNetwork();
@@ -809,14 +893,34 @@ function demoData() {
         DEMO_Sols: { id: [1, 2], type_sol: ['Arène granitique altérée', 'Alluvions argilo-limoneuses'], portance: ['PF2', 'PF1'], geometry: [sq(4.3805, 46.0700, 4.3880, 46.0755), sq(4.3880, 46.0680, 4.3960, 46.0755)] },
         DEMO_Communes: { id: [1, 2, 3], nom_offici: ['Thizy-les-Bourgs', 'Ronno', 'Amplepuis'], insee_com: ['69245', '69162', '69010'],
                          geometry: [sq(4.3790, 46.0700, 4.3930, 46.0765), sq(4.3830, 46.0660, 4.3970, 46.0700), sq(4.3790, 46.0660, 4.3830, 46.0700)] },
+        DEMO_OA: demoOA(),
         DEMO_Aleas: { id: [1, 2, 3], type_alea: ['RGA (Retrait-Gonflement Argiles)', 'Inondation / Ruissellement', 'Mouvement de terrain / Glissement'], niveau: ['Moyen', 'Fort', 'Fort'],
                       geometry: [sq(4.3875, 46.0682, 4.3955, 46.0745), sq(4.3835, 46.0695, 4.3895, 46.0725), sq(4.3810, 46.0720, 4.3860, 46.0752)] }
     };
 }
+function demoOA() {
+    const rows = [
+        ['THIZY LES BOURGS', 'Route du Loup', 'VCC1', 'Tlb 01', 'Busage', 'Tuyau beton', 'Ruisseau de Montceau', '10/09/2018', 'Niveau 4 - Ouvrage en bon etat', 'A FAIRE', '', 'Niveau 4 - Ouvrage en bon etat', '', [4.3830, 46.0722]],
+        ['THIZY LES BOURGS', 'Route de la Roche', 'VCC2', 'Tlb 02', 'Pont', 'Maconnerie', 'La Trambouze', '20/09/2016', 'Niveau 2 - A programmer', 'A FAIRE', '', 'Niveau 2 - A programmer', 'Fissuration de la voute, affouillement en pied de pile', [4.3905, 46.0733]],
+        ['RONNO', 'Chemin du Moulin', 'CR1', 'Ron 01', 'Dalot', 'Beton arme', 'Le Desert', '15/05/2016', 'Niveau 3 -  A surveiller', 'A FAIRE', '', 'Niveau 3 -  A surveiller', 'Evacuation des branchages en aval', [4.3868, 46.0692]],
+        ['RONNO', 'Rue de la Mairie', 'VCR1', 'Ron 02', 'Pont', 'Beton precontraint', 'La Trambouze', '/', '/', 'A FAIRE', '', '/', '', [4.3918, 46.0689]],
+        ['AMPLEPUIS', 'Rue des Ecoles', 'VCR2', 'Amp 01', 'Busage', 'Tuyau acier', 'Ruisseau des Ecoles', '02/10/2016', 'Niveau 1 - Urgence', 'A FAIRE', '', 'Niveau 1 - Urgence', 'Effondrement partiel du radier', [4.3840, 46.0693]],
+        ['AMPLEPUIS', 'Chemin de la Source', 'CR2', 'Amp 02', 'Inconnu', 'Inconnu', '', '/', '/', 'A FAIRE', '', 'A determiner', '', [4.3815, 46.0668]]
+    ];
+    const d = { id: [], WKT: [], fid: [], commune: [], adresse: [], n_vic: [], n_ouvrage: [], type_ouvrage: [], materiaux: [], cours_d_eau: [],
+                diag_cor_2016_date: [], diag_cor_2016_note: [], diag_cor_2026_date: [], diag_cor_2026_note: [], etat_general: [], obs: [] };
+    rows.forEach((r, i) => {
+        d.id.push(i + 1); d.fid.push(i + 1); d.commune.push(r[0]); d.adresse.push(r[1]); d.n_vic.push(r[2]); d.n_ouvrage.push(r[3]); d.type_ouvrage.push(r[4]);
+        d.materiaux.push(r[5]); d.cours_d_eau.push(r[6]); d.diag_cor_2016_date.push(r[7]); d.diag_cor_2016_note.push(r[8]);
+        d.diag_cor_2026_date.push(r[9]); d.diag_cor_2026_note.push(r[10]);
+        d.etat_general.push(r[11]); d.obs.push(r[12]); d.WKT.push(`POINT (${r[13][0]} ${r[13][1]})`);
+    });
+    return d;
+}
 function resetToDemoData() {
     const d = demoData();
     for (const id in d) registerTable(id, d[id], 'demo');
-    CFG.tables = { chaussee: 'DEMO_Segments', sols: 'DEMO_Sols', aleas: 'DEMO_Aleas', communes: 'DEMO_Communes' };
+    CFG.tables = { chaussee: 'DEMO_Segments', sols: 'DEMO_Sols', aleas: 'DEMO_Aleas', communes: 'DEMO_Communes', ouvrages: 'DEMO_OA' };
     closeMappingModal();
     applyConfig(true);
     showToast('Données de démonstration chargées.');
@@ -830,6 +934,7 @@ const INFO_IMG = ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBw
 /* =========================================================================
    Points info (ℹ) : contenus issus du document « page_info »
    ========================================================================= */
+const BRIDGE_PATHS = '<path d="M2 8h20"/><path d="M5 8v8M19 8v8"/><path d="M5 16c0-5 3-8 7-8s7 3 7 8"/><path d="M2 20c2-1.5 3-1.5 5 0s3 1.5 5 0 3-1.5 5 0 3 1.5 5 0"/>';
 const infoBtn = (key, label) => `<button type="button" class="info-dot" onclick="event.preventDefault();event.stopPropagation();openInfo('${key}')" title="${esc(label)}" aria-label="${esc(label)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></button>`;
 const iTbl = (head, rows, leftCols = 1) => `<table><thead><tr>${head.map((h, i) => `<th class="${i < leftCols ? 'l' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${i < leftCols ? 'l' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
@@ -947,9 +1052,13 @@ function openInfo(key) {
 function closeInfo() { $('infoModal').classList.add('hidden'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('infoModal').classList.contains('hidden')) closeInfo(); });
 
+const BRIDGE_SVG = px => `<svg class='shrink-0' width='${px}' height='${px}' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>${BRIDGE_PATHS}</svg>`;
 function buildStaticUI() {
     $('objNav').innerHTML = Object.entries(OBJECTS).map(([k, [l, ic]]) =>
         `<button onclick="switchNetworkObject('${k}')" id="objBtn-${k}" class="obj-tab px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all text-slate-300 hover:text-white hover:bg-slate-800 shrink-0">
+            ${ic === 'bridge' ? BRIDGE_SVG(14) : `<i data-lucide="${ic}" class="w-3.5 h-3.5"></i>`}<span>${l}</span></button>`).join('');
+    $('oaViewTabs').innerHTML = [['patrimoine', 'Patrimoine', 'landmark'], ['etat', 'État', 'activity']].map(([k, l, ic]) =>
+        `<button onclick="switchOAView('${k}')" id="oaTab-${k}" class="oa-tab py-2 px-1 text-[11px] font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-t-lg flex flex-col items-center gap-1 transition-all">
             <i data-lucide="${ic}" class="w-3.5 h-3.5"></i><span>${l}</span></button>`).join('');
     $('viewTabs').innerHTML = VIEW_TABS.map(([k, l, ic]) =>
         `<button onclick="switchViewTab('${k}')" id="viewTab-${k}" class="view-tab py-2 px-1 text-[11px] font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-t-lg flex flex-col items-center gap-1 transition-all">
@@ -968,22 +1077,26 @@ function buildStaticUI() {
         `<button onclick="switchInspectorTab('${k}')" id="inspTab-${k}" class="insp-tab py-1.5 px-1 rounded-md text-[10px] font-medium text-slate-600 hover:text-slate-900">${l}</button>`).join('');
     switchNetworkObject('chaussee', true);
     switchViewTab('patrimoine', true);
+    switchOAView('patrimoine', true);
     updateCategoryFilterOptions();
     icons();
 }
 
 function switchNetworkObject(k, silent) {
+    if (k !== currentObject) closeInspector();
     currentObject = k;
-    if (k !== 'chaussee') closeInspector();
     document.querySelectorAll('.obj-tab').forEach(b => { b.className = 'obj-tab px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all text-slate-300 hover:text-white hover:bg-slate-800 shrink-0'; });
     $('objBtn-' + k).className = 'obj-tab px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all bg-sky-600 text-white shadow-sm shrink-0';
     $('activeObjectBadge').textContent = 'Objet : ' + OBJECTS[k][0];
     const isCh = k === 'chaussee';
+    const isOA = k === 'ouvrages';
     $('chausseeViewsContainer').classList.toggle('hidden', !isCh);
-    $('otherObjectPlaceholder').classList.toggle('hidden', isCh);
-    if (!isCh) $('placeholderObjTitle').textContent = 'Module ' + OBJECTS[k][0];
+    $('ouvragesViewsContainer').classList.toggle('hidden', !isOA);
+    $('otherObjectPlaceholder').classList.toggle('hidden', isCh || isOA);
+    $('legendObj').textContent = OBJECTS[k][0];
+    if (!isCh && !isOA) $('placeholderObjTitle').textContent = 'Module ' + OBJECTS[k][0];
     applyToolVisibility();
-    if (isCh && !silent) rerenderMap();
+    if (!silent) rerenderMap(isOA);
 }
 
 function switchViewTab(k, silent) {
@@ -1028,9 +1141,9 @@ function initMap() {
 }
 
 function clearMapLayers() {
-    [polygonBgLayerGroup, roadLayerGroup, nodesLayerGroup].forEach(l => l && map.removeLayer(l));
-    polygonBgLayerGroup = roadLayerGroup = nodesLayerGroup = null;
-    LAYERS.clear();
+    [polygonBgLayerGroup, roadLayerGroup, nodesLayerGroup, oaLayerGroup].forEach(l => l && map.removeLayer(l));
+    polygonBgLayerGroup = roadLayerGroup = nodesLayerGroup = oaLayerGroup = null;
+    LAYERS.clear(); OA_MARKERS.clear();
 }
 function showMissingDataWarning(t, d) { $('missingDataTitle').textContent = t; $('missingDataDesc').textContent = d; $('missingDataBanner').classList.remove('hidden'); }
 function hideMissingDataWarning() { $('missingDataBanner').classList.add('hidden'); }
@@ -1095,6 +1208,7 @@ function styleOf(f) {
 
 function rerenderMap(zoom) {
     if (!map) return;
+    if (currentObject === 'ouvrages') return renderOuvrages(zoom);
     clearMapLayers();
     hideMissingDataWarning();
     const roads = visibleRoads();
@@ -1334,9 +1448,10 @@ function openInspectorForFeature(f, zoom, fromGrist) {
 }
 
 function closeInspector() {
-    const prev = selectedUid;
+    const prev = selectedUid, prevOA = selectedOAUid;
     stopEdit();
-    selectedFeature = null; selectedUid = null;
+    selectedFeature = null; selectedUid = null; selectedOA = null; selectedOAUid = null; oaEditing = false;
+    if (prevOA) refreshOAMarker(prevOA);
     $('inspectorDrawer').classList.add('hidden');
     updateStatsBtn();
     const l = prev && LAYERS.get(prev); if (l) l.setStyle(styleOf(l.feature));
@@ -1413,6 +1528,10 @@ function zoomToSelectedSegment() {
     if (l && l.getBounds) map.fitBounds(l.getBounds(), { padding: [90, 90], maxZoom: 17 });
 }
 function zoomToNetwork() {
+    if (currentObject === 'ouvrages') {
+        if (oaLayerGroup && oaLayerGroup.getLayers().length) { const b = oaLayerGroup.getBounds(); if (b.isValid()) map.fitBounds(b, { padding: [60, 60], maxZoom: 15 }); }
+        return;
+    }
     if (roadLayerGroup && roadLayerGroup.getLayers().length) {
         const b = roadLayerGroup.getBounds();
         if (b.isValid()) map.fitBounds(b, { padding: [50, 50] });
@@ -1436,14 +1555,21 @@ const FIELD_BY_KEY = Object.fromEntries(FIELDS.map(f => [f.k, f]));
 
 function applyToolVisibility() {
     const isCh = currentObject === 'chaussee';
+    const isOA = currentObject === 'ouvrages';
     $('statsToggleBtn').classList.toggle('hidden', !isCh);
     $('scopeBar').classList.toggle('hidden', !isCh);
     $('viewTabs').classList.toggle('hidden', !isCh);
+    $('oaViewTabs').classList.toggle('hidden', !isOA);
+    $('oaScopeBar').classList.toggle('hidden', !isOA);
 }
 
 /* ---- Volet droit : « Segment » (fiche + édition) ou « Statistiques » ---- */
 const drawerOpen = () => !$('inspectorDrawer').classList.contains('hidden');
 function showRight(mode) {
+    const oa = currentObject === 'ouvrages';
+    if (oa) mode = 'segment';
+    $('rightTab-stats').classList.toggle('hidden', oa);
+    $('rightTab-segment').textContent = oa ? 'Ouvrage' : 'Segment';
     rightMode = mode;
     if (mode === 'stats' && editing) stopEdit();
     $('inspectorDrawer').classList.remove('hidden');
@@ -1458,9 +1584,12 @@ function showRight(mode) {
     updateStatsBtn();
 }
 function updateSegPane() {
-    const has = !!selectedFeature;
-    $('segContent').classList.toggle('hidden', rightMode !== 'segment' || !has);
+    const oa = currentObject === 'ouvrages';
+    const has = oa ? !!selectedOA : !!selectedFeature;
+    $('segContent').classList.toggle('hidden', oa || rightMode !== 'segment' || !has);
+    $('oaContent').classList.toggle('hidden', !oa || rightMode !== 'segment' || !has);
     $('segEmpty').classList.toggle('hidden', rightMode !== 'segment' || has);
+    $('segEmptyText').textContent = oa ? "Cliquez sur un ouvrage de la carte pour afficher sa fiche d'identité." : "Cliquez sur un segment de la carte pour afficher sa fiche et pouvoir l'éditer.";
     $('inspTabs').classList.toggle('hidden', editing);
     $('inspectorContent').classList.toggle('hidden', editing);
     $('editPane').classList.toggle('hidden', !editing);
@@ -2030,7 +2159,7 @@ function renderMappingModal() {
         const id = DRAFT.tables[r.k] || '';
         const t = CACHE[id];
         const wantLine = r.k === 'chaussee';
-        const list = tableIds.filter(i => wantLine ? CACHE[i].geomType.includes('LineString') || !CACHE[i].geomType : CACHE[i].geomType.includes('Polygon') || !CACHE[i].geomType);
+        const list = tableIds.filter(i => CACHE[i].geomType.includes(geomWanted(r.k)) || !CACHE[i].geomType);
         h += `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
             <div class="flex items-center justify-between">
                 <span class="font-bold text-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 ${r.dot}"></span>${r.label}</span>
@@ -2113,6 +2242,286 @@ function uploadGeoJsonForRole(role, ev) {
     };
     reader.readAsText(file);
     ev.target.value = '';
+}
+
+
+/* =========================================================================
+   10e. MODULE OUVRAGES D'ART (points, fiche d'identité, état modifiable)
+   ========================================================================= */
+const OA_RAMP = ['#d7191c', '#f08a2c', '#e8c71c', '#2ca25f'];            // rouge (urgence) -> orange -> jaune -> vert (bon état)
+const OA_NA = '#9ca3af', OA_OTHER = ['#7c3aed', '#0891b2', '#be185d', '#475569'];
+const OA_DEFAULT_LABELS = { 1: 'Urgence', 2: 'À programmer', 3: 'À surveiller', 4: 'Ouvrage en bon état' };
+const oaNorm = v => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const oaClean = v => String(v ?? '').replace(/\s+/g, ' ').trim();
+const oaCap = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+
+// Lecture d'une valeur d'état propre à chaque gestionnaire : niveau numérique en tête (« 3 », « Niveau 3 - A surveiller »),
+// sinon mots-clés (urgence, à programmer, à surveiller, non prioritaire…), sinon valeur inconnue ; vide, « / », « A déterminer » = à déterminer
+function oaParseEtat(v) {
+    if (typeof v === 'number' && isFinite(v)) return { level: v, text: '', kind: 'num' };
+    const raw = oaClean(v), n = oaNorm(v);
+    if (!n || n === '/' || n === '-' || n === 'n/a') return { level: null, text: '', kind: 'na' };
+    const m = n.match(/^(?:niveau|classe|note|etat|cote|n)?\s*°?\s*(\d+(?:[.,]\d+)?)(?![\d.,])\s*(?:[-–:)]\s*)?(.*)$/);
+    if (m) {
+        const text = oaClean(raw.replace(/^[^\d]*\d+(?:[.,]\d+)?\s*(?:[-–:)]\s*)?/, ''));
+        return { level: parseFloat(m[1].replace(',', '.')), text, kind: 'num' };
+    }
+    if (/determiner|a faire|inconnu|non evalue|non renseign|non diagnostiq|a evaluer/.test(n)) return { level: null, text: '', kind: 'na' };
+    if (/urgen|danger|critique|ruine|hors service/.test(n)) return { level: 1, text: raw, kind: 'kw' };
+    if (/programm|a reparer|a reprendre|travaux/.test(n)) return { level: 2, text: raw, kind: 'kw' };
+    if (/surveill|moyen|a suivre/.test(n)) return { level: 3, text: raw, kind: 'kw' };
+    if (/non prioritaire|bon etat|bon$|neuf|correct|satisfaisant/.test(n)) return { level: 4, text: raw, kind: 'kw' };
+    return { level: null, text: raw, kind: 'other' };
+}
+function oaRampColor(t) {
+    t = Math.max(0, Math.min(1, t));
+    const p = t * (OA_RAMP.length - 1), i = Math.min(OA_RAMP.length - 2, Math.floor(p)), f = p - i;
+    const h = c => [1, 3, 5].map(j => parseInt(c.slice(j, j + 2), 16)), a = h(OA_RAMP[i]), b = h(OA_RAMP[i + 1]);
+    return '#' + a.map((x, j) => Math.round(x + (b[j] - x) * f).toString(16).padStart(2, '0')).join('');
+}
+const oaVisible = () => {
+    const c = $('oaCommune').value, q = oaNorm($('oaSearch').value);
+    return ASSIGNED.ouvrages.filter(f => {
+        const p = f.properties;
+        if (c !== 'ALL' && p.commune !== c) return false;
+        return !q || [p.n_ouvrage, p.adresse, p.commune, p.type, p.voie, p.cours_eau, p.materiaux].some(x => oaNorm(x).includes(q));
+    });
+};
+
+// Modèle d'état construit à partir des valeurs réellement présentes dans la colonne assignée
+function oaEtatModel(feats, scaleFeats = ASSIGNED.ouvrages) {
+    const col = COLMAP.ouvrages.etat || '';
+    const groups = new Map();                                          // clé -> { level, kind, raws: Map(raw -> n), count }
+    const get = (key, init) => { if (!groups.has(key)) groups.set(key, { ...init, raws: new Map(), count: 0 }); return groups.get(key); };
+    const cls = new Map();
+    feats.forEach(f => {
+        const v = f.properties.etat, r = oaParseEtat(v);
+        const key = r.kind === 'na' ? '__na' : r.level !== null ? 'L' + r.level : 'O:' + oaNorm(v);
+        const g = get(key, { level: r.level, kind: r.kind === 'other' ? 'other' : r.kind === 'na' ? 'na' : 'level' });
+        g.count++; const raw = oaClean(v); g.raws.set(raw, (g.raws.get(raw) || 0) + 1);
+        cls.set(uidOf(f), key);
+    });
+    const levels = scaleFeats.map(f => oaParseEtat(f.properties.etat)).filter(r => r.kind !== 'na' && r.level !== null).map(r => r.level);   // échelle commune à tous les ouvrages
+    const std = !levels.length || levels.every(l => l >= 1 && l <= 4);          // échelle 1-4 par défaut, sinon étirée sur les niveaux présents
+    const lo = std ? 1 : Math.min(...levels), hi = std ? 4 : Math.max(...levels);
+    const classes = [];
+    let oi = 0;
+    for (const [key, g] of groups) {
+        const top = [...g.raws.entries()].sort((a, b) => b[1] - a[1])[0][0];
+        let color, label;
+        if (g.kind === 'na') { color = OA_NA; label = 'À déterminer'; }
+        else if (g.kind === 'other') { color = OA_OTHER[oi++ % OA_OTHER.length]; label = oaCap(top); }
+        else {
+            const t = hi === lo ? 0.5 : (g.level - lo) / (hi - lo);
+            color = oaRampColor(t);
+            const p = oaParseEtat(top), txt = p.text ? oaCap(p.text) : (OA_DEFAULT_LABELS[g.level] || '');
+            label = `${g.level} · ${txt}`.replace(/ · $/, '');
+        }
+        classes.push({ key, level: g.level, kind: g.kind, color, label, count: g.count, raws: [...g.raws.keys()] });
+    }
+    const order = c => c.kind === 'level' ? c.level : c.kind === 'other' ? 1e6 : 2e6;
+    classes.sort((a, b) => order(a) - order(b));
+    const byKey = Object.fromEntries(classes.map(c => [c.key, c]));
+    const rawVals = ASSIGNED.ouvrages.map(f => f.properties.etat).filter(filled);
+    return { col, classes, of: f => byKey[cls.get(uidOf(f))] || null, numericCol: rawVals.length > 0 && rawVals.every(x => typeof x === 'number'), lo, hi };
+}
+// Couleur d'une valeur d'état isolée dans la fiche, avec la même échelle que la carte
+function oaColorOfValue(v, model) {
+    const r = oaParseEtat(v);
+    if (r.kind === 'na') return OA_NA;
+    if (r.level === null) return OA_OTHER[0];
+    const m = model || oaEtatModel(ASSIGNED.ouvrages);
+    const t = m.hi === m.lo ? 0.5 : (r.level - m.lo) / (m.hi - m.lo);
+    return oaRampColor(t);
+}
+
+function updateOACommunes() {
+    const sel = $('oaCommune'); if (!sel) return;
+    const prev = sel.value, list = [...new Set(ASSIGNED.ouvrages.map(f => f.properties.commune).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+    sel.innerHTML = `<option value="ALL">Toutes (${list.length})</option>` + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    sel.value = list.includes(prev) ? prev : 'ALL';
+}
+function switchOAView(k, silent) {
+    currentOAView = k;
+    document.querySelectorAll('.oa-tab').forEach(b => { b.className = 'oa-tab py-2 px-1 text-[11px] font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-t-lg flex flex-col items-center gap-1 transition-all'; });
+    $('oaTab-' + k).className = 'oa-tab py-2 px-1 text-[11px] font-semibold border-b-2 border-sky-600 text-sky-700 bg-white rounded-t-lg flex flex-col items-center gap-1 transition-all';
+    $('oaPanel-patrimoine').classList.toggle('hidden', k !== 'patrimoine');
+    $('oaPanel-etat').classList.toggle('hidden', k !== 'etat');
+    if (!silent) rerenderMap();
+}
+const oaPinHtml = (color, sel) => `<div class="oa-pin ${sel ? 'sel' : ''}" style="background:${color};color:${textOn(color)}">${BRIDGE_SVG(16)}</div>`;
+function oaIcon(color, sel) { return L.divIcon({ className: 'oa-pin-wrap', html: oaPinHtml(color, sel), iconSize: [28, 28], iconAnchor: [14, 14] }); }
+let OA_MODEL = null;
+function oaColorOf(f) {
+    if (currentOAView === 'etat' && OA_MODEL) { const c = OA_MODEL.of(f); return c ? c.color : OA_NA; }
+    return '#0d9488';
+}
+function refreshOAMarker(uid) { const m = uid && OA_MARKERS.get(uid); if (m) m.setIcon(oaIcon(oaColorOf(m.feature), uid === selectedOAUid)); }
+
+function renderOuvrages(zoom) {
+    clearMapLayers();
+    hideMissingDataWarning();
+    const all = ASSIGNED.ouvrages, feats = oaVisible();
+    $('networkFeatureCount').textContent = `${feats.length} ouvrage${feats.length > 1 ? 's' : ''}`;
+    const miss = $('oaMissing');
+    miss.classList.add('hidden');
+    if (!all.length) {
+        $('oaMissingTitle').textContent = 'Table des ouvrages d\'art non assignée';
+        $('oaMissingDesc').textContent = 'Assignez une table de points (colonne WKT ou GeoJSON) dans « Tables & champs », rôle « Ouvrages d\'art ».';
+        miss.classList.remove('hidden');
+    } else if (currentOAView === 'etat' && !COLMAP.ouvrages.etat) {
+        $('oaMissingTitle').textContent = 'Colonne de la note d\'état non assignée';
+        $('oaMissingDesc').textContent = 'Choisissez la colonne d\'état (champ « Note d\'état de l\'ouvrage ») dans « Tables & champs ».';
+        miss.classList.remove('hidden');
+    }
+    OA_MODEL = oaEtatModel(feats);
+    $('oaEtatCol').textContent = COLMAP.ouvrages.etat || 'non assignée';
+
+    oaLayerGroup = L.featureGroup(feats.filter(f => f.geometry && f.geometry.type === 'Point').map(f => {
+        const p = f.properties, uid = uidOf(f);
+        const mk = L.marker([f.geometry.coordinates[1], f.geometry.coordinates[0]], { pane: 'nodesPane', icon: oaIcon(oaColorOf(f), uid === selectedOAUid), riseOnHover: true });
+        mk.feature = f; OA_MARKERS.set(uid, mk);
+        mk.bindTooltip(`<strong>${esc(p.n_ouvrage || 'Ouvrage')}</strong>${p.type ? ' · ' + esc(p.type) : ''}${p.commune ? ' · ' + esc(p.commune) : ''}`, { direction: 'top', offset: [0, -14] });
+        mk.on('click', e => { L.DomEvent.stopPropagation(e); openOA(f, false); });
+        return mk;
+    })).addTo(map);
+
+    renderOASummaries(feats);
+    if (currentOAView === 'etat') {
+        updateDynamicLegend({ title: 'État des ouvrages', items: [...OA_MODEL.classes.map(c => ({ color: c.color, label: `${c.label} (${c.count})`, isDot: true }))] });
+    } else {
+        updateDynamicLegend({ title: 'Ouvrages d\'art', items: [{ color: '#0d9488', label: `Ouvrage (${feats.length})`, isDot: true }] });
+    }
+    if (zoom) zoomToNetwork();
+}
+function oaBarRows(rows, total) {
+    return rows.map(r => `<div><div class="flex items-center justify-between text-[11px]"><span class="flex items-center gap-1.5 min-w-0"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${r.color}"></span><span class="truncate text-slate-700" title="${esc(r.label)}">${esc(r.label)}</span></span><span class="font-semibold text-slate-800 pl-2">${r.count}</span></div>
+        <div class="h-1.5 rounded-full bg-slate-100 mt-0.5"><div class="h-1.5 rounded-full" style="width:${total ? (100 * r.count / total).toFixed(1) : 0}%;background:${r.color}"></div></div></div>`).join('');
+}
+function renderOASummaries(feats) {
+    const byType = new Map();
+    feats.forEach(f => { const t = nz(f.properties.type); byType.set(t, (byType.get(t) || 0) + 1); });
+    const rows = [...byType.entries()].sort((a, b) => b[1] - a[1]).map(([label, count]) => ({ label, count, color: '#0d9488' }));
+    $('oaTypeSummary').innerHTML = feats.length ? `<div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Par type d'ouvrage</div>` + oaBarRows(rows, feats.length) : '';
+    $('oaEtatSummary').innerHTML = feats.length ? oaBarRows(OA_MODEL.classes, feats.length) : '<p class="text-[11px] text-slate-400">Aucun ouvrage.</p>';
+}
+
+function openOA(f, zoom) {
+    const prev = selectedOAUid;
+    selectedOA = f; selectedOAUid = uidOf(f); oaEditing = false;
+    renderOAPane();
+    showRight('segment');
+    [prev, selectedOAUid].forEach(refreshOAMarker);
+    if (zoom) zoomToSelectedOA();
+    icons();
+}
+function zoomToSelectedOA() {
+    const m = selectedOAUid && OA_MARKERS.get(selectedOAUid);
+    if (m) map.setView(m.getLatLng(), Math.max(map.getZoom(), 16));
+}
+function renderOAPane() {
+    const f = selectedOA; if (!f) return;
+    const p = f.properties, model = oaEtatModel(ASSIGNED.ouvrages);
+    $('oaBadge').textContent = p.n_ouvrage || 'OUVRAGE';
+    $('oaCommuneHead').textContent = p.commune || 'Commune non renseignée';
+    $('oaTitle').textContent = p.adresse || `Ouvrage #${p.ident ?? p._row}`;
+    $('oaSub').textContent = [p.type, p.cours_eau].filter(filled).join(' · ');
+    const row = (label, v, badge) => {
+        const val = filled(v) && oaClean(v) !== '' ? (badge ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold text-right" style="background-color:${badge};color:${textOn(badge)}">${esc(oaClean(v))}</span>` : `<span class="font-semibold text-slate-800 text-right">${esc(v)}</span>`)
+                                                    : '<span class="text-slate-400 italic font-normal">Non renseigné</span>';
+        return `<div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0 gap-2"><span class="text-slate-500 shrink-0">${label}</span>${val}</div>`;
+    };
+    const card = (title, body, extra = '') => `<div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80"><h4 class="text-[10px] font-bold uppercase tracking-wider text-teal-700 mb-1.5 flex items-center justify-between">${title}${extra}</h4>${body}</div>`;
+    const cur = parseOaCurrent(p, model);
+    let h = card('Identification', row('N° d\'ouvrage', p.n_ouvrage) + row('Voie (n° VIC)', p.voie) + row('Adresse', p.adresse) + row('Commune', p.commune) + row('Cours d\'eau', p.cours_eau) + row('Identifiant', p.ident ?? p._row));
+    h += card('Caractéristiques', row('Type d\'ouvrage', p.type) + row('Matériaux', p.materiaux));
+    // état + édition
+    const etatBtn = COLMAP.ouvrages.etat ? `<button onclick="toggleOAEdit()" class="normal-case tracking-normal text-[11px] font-semibold text-sky-600 hover:text-sky-800 flex items-center gap-1">${oaEditing ? 'Annuler' : '✎ Modifier l\'état'}</button>` : '';
+    let etat = row('État actuel', cur.label, cur.color);
+    etat += row('Date du diagnostic de l\'état', p.etat_date);
+    if (!COLMAP.ouvrages.etat) etat += '<p class="text-[11px] text-amber-700 pt-1.5">Aucune colonne d\'état assignée : choisissez-la dans « Tables & champs » pour pouvoir la modifier.</p>';
+    if (oaEditing) etat += oaEditForm(model, cur);
+    h += card('État de l\'ouvrage', etat, etatBtn);
+    if (filled(p.obs) && oaClean(p.obs)) h += card('Observations', `<p class="text-slate-700 leading-relaxed">${esc(p.obs)}</p>`);
+    const raw = Object.entries(p._raw || {}).filter(([c]) => !/^(?:diag.*?[_ ]?(?:date|note)|cerema)/i.test(c)).sort(([a], [b]) => a.localeCompare(b));
+    h += `<details class="bg-slate-50 rounded-xl border border-slate-200/80"><summary class="cursor-pointer p-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">Toutes les colonnes de la table</summary><div class="px-3 pb-2">${raw.map(([c, v]) => row(esc(c), v)).join('')}</div></details>`;
+    $('oaBody').innerHTML = h;
+    icons();
+}
+function parseOaCurrent(p, model) {
+    const c = model.of ? model.of(selectedOA) : null, v = p.etat;
+    if (!filled(v) || oaClean(v) === '') return { label: 'À déterminer', color: OA_NA, raw: '' };
+    return { label: c ? c.label : oaClean(v), color: oaColorOfValue(v, model), raw: oaClean(v) };
+}
+
+/* ---- Modification de l'état (écriture dans la table Grist) ---- */
+function oaStateOptions(model) {
+    const dom = model.classes.flatMap(c => c.raws.map(r => ({ raw: r, level: c.level, label: c.label, kind: c.kind })));
+    const hasNiveau = dom.some(d => /^niveau\s*\d/i.test(d.raw));
+    const have = new Set(model.classes.filter(c => c.kind === 'level').map(c => c.level));
+    const opts = [];
+    dom.filter(d => d.raw !== '' && d.kind !== 'na').forEach(d => opts.push({ value: d.raw, label: d.label + (d.raw !== d.label && d.kind !== 'level' ? '' : '') , level: d.level }));
+    [1, 2, 3, 4].filter(n => !have.has(n)).forEach(n => {
+        const v = model.numericCol ? n : hasNiveau ? `Niveau ${n} - ${OA_DEFAULT_LABELS[n]}` : `${n} - ${OA_DEFAULT_LABELS[n]}`;
+        opts.push({ value: v, label: `${n} · ${OA_DEFAULT_LABELS[n]}`, level: n });
+    });
+    const seen = new Set();
+    return opts.filter(o => !seen.has(String(o.value)) && seen.add(String(o.value))).sort((a, b) => (a.level ?? 99) - (b.level ?? 99));
+}
+function oaEditForm(model, cur) {
+    const opts = oaStateOptions(model);
+    const sel = opts.find(o => oaClean(o.value) === cur.raw);
+    return `<div class="pt-2 space-y-2">
+        <select id="oaEtatSelect" onchange="onOaSelect()" class="w-full border border-slate-300 rounded-lg p-2 text-xs bg-white">
+            ${sel ? '' : `<option value="">${esc(cur.label)} (actuel)</option>`}
+            ${opts.map(o => `<option value="${esc(String(o.value))}" ${sel && sel.value === o.value ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}
+            <option value="__na__">/ · À déterminer</option>
+            <option value="__other__">✎ Autre valeur (saisie libre)…</option>
+        </select>
+        <input id="oaEtatCustom" type="text" maxlength="80" placeholder="Saisir la valeur d'état" class="hidden w-full border border-slate-300 rounded-lg p-2 text-xs bg-white">
+        <div class="flex gap-2">
+            <button id="oaSaveBtn" onclick="saveOAEtat()" class="flex-1 bg-sky-600 hover:bg-sky-700 text-white font-semibold px-3 py-1.5 rounded-lg text-xs">Enregistrer</button>
+            <button id="oaUndoBtn" onclick="undoOAEdit()" ${LAST_OA_EDIT ? '' : 'disabled'} class="${LAST_OA_EDIT ? '' : 'opacity-50 '}bg-white border border-slate-300 text-slate-700 px-3 py-1.5 rounded-lg text-xs">Annuler la dernière</button>
+        </div>
+        <p class="text-[11px] text-slate-500">Écrit dans la colonne <b>${esc(COLMAP.ouvrages.etat)}</b> de la table, pour cet ouvrage uniquement.</p></div>`;
+}
+function onOaSelect() { const s = $('oaEtatSelect'), i = $('oaEtatCustom'); i.classList.toggle('hidden', s.value !== '__other__'); if (s.value === '__other__') i.focus(); }
+function toggleOAEdit() { oaEditing = !oaEditing; renderOAPane(); }
+async function saveOAEtat() {
+    const f = selectedOA, col = COLMAP.ouvrages.etat, tid = tableOfRole('ouvrages'); if (!f || !col || !tid) return;
+    const model = oaEtatModel(ASSIGNED.ouvrages);
+    const s = $('oaEtatSelect').value; let v;
+    if (s === '') return showToast('Choisissez une valeur dans la liste.');
+    if (s === '__na__') v = model.numericCol ? null : '/';
+    else if (s === '__other__') {
+        v = $('oaEtatCustom').value.trim();
+        if (!v) return showToast('Saisissez la valeur d\'état ou choisissez-en une dans la liste.');
+    } else v = s;
+    if (model.numericCol && v !== null) { const n = parseFloat(String(v)); if (isNaN(n)) return showToast('Cette colonne est numérique : saisissez un nombre.'); v = n; }
+    const row = f.properties._row, old = filled(f.properties.etat) ? f.properties.etat : null;
+    $('oaSaveBtn').disabled = true;
+    try {
+        await sendUpdate(tid, [row], { [col]: [v] });
+        LAST_OA_EDIT = { tid, row, col, old };
+        oaEditing = false;
+        selectedOA = ASSIGNED.ouvrages.find(x => uidOf(x) === selectedOAUid) || null;
+        if (selectedOA) renderOAPane();
+        showToast('État de l\'ouvrage mis à jour dans la table.');
+    } catch (e) {
+        console.error(e);
+        showToast('Écriture impossible : ' + ((e && e.message) ? e.message : e) + ' (droits d\'accès ?)');
+        const b = $('oaSaveBtn'); if (b) b.disabled = false;
+    }
+}
+async function undoOAEdit() {
+    const e = LAST_OA_EDIT; if (!e) return;
+    try {
+        await sendUpdate(e.tid, [e.row], { [e.col]: [e.old] });
+        LAST_OA_EDIT = null;
+        selectedOA = ASSIGNED.ouvrages.find(x => uidOf(x) === selectedOAUid) || null;
+        if (selectedOA) renderOAPane();
+        showToast('Dernière modification annulée.');
+    } catch (err) { showToast('Annulation impossible : ' + ((err && err.message) ? err.message : err)); }
 }
 
 /* =========================================================================

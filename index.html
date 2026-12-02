@@ -351,10 +351,6 @@
                         </div>
                     </label>
                     <div class="pl-6 space-y-2">
-                        <div>
-                            <label for="netExtentSelect" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Étendue</label>
-                            <select id="netExtentSelect" onchange="rerenderMap()" class="w-full bg-white border border-slate-300 text-slate-800 text-xs rounded-lg p-2 font-medium focus:ring-2 focus:ring-sky-500 outline-none shadow-sm"></select>
-                        </div>
                         <label class="flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer"><input type="checkbox" id="netOnlyAffected" onchange="rerenderMap()"> N'afficher que les segments affectés</label>
                     </div>
                 </div>
@@ -561,6 +557,7 @@ const etendLevels = p => p.aff ? [{ v: 0, l: '0 · Aucune' }, ...p.aff.map(a => 
 const ST = { good: '#0ca30c', warn: '#eda100', orange: '#e0521a', crit: '#d03b3b', dark: '#9b1c1c', none: '#898781', etat_v_good: '#2b83ba', etat_good: '#c7e8ad', etat_bad: '#fec980', etat_v_bad: '#d7191c' };
 // Sévérité : v = très léger (jaune-vert, entre le vert et le jaune), l = léger, g = grave  ->  [couleur, épaisseur]
 const SEV = { v: ['#9acd32', 4.5], l: [ST.warn, 5], g: [ST.crit, 6] };
+const pathoAffColor = a => a.sev === 'l' ? ST.crit : SEV[a.sev][0];
 const INDIC = [
     { v: 0, label: '0 · Très bon état',     color: ST.etat_v_good },
     { v: 1, label: '1 · Bon état',   color: ST.etat_good },
@@ -1079,12 +1076,12 @@ const INFO = {
     netSv: () => ({ title: 'Signalisation verticale : lisibilité des panneaux', html: `
         <p>${esc(PATHOS_OTHER[0].desc)}</p>
         <h4>Étendue relevée sur le segment</h4>
-        ${iTbl(['Constat', 'Représentation'], [['Nb de panneaux illisibles &lt; seuil', 'Orange, trait discontinu'], ['Nb de panneaux illisibles &gt; seuil', 'Rouge, trait plein'], ['Aucun panneau illisible', 'Vert']])}
+        ${iTbl(['Constat', 'Représentation'], [['Nb de panneaux illisibles &lt; seuil', 'Rouge, trait discontinu'], ['Nb de panneaux illisibles &gt; seuil', 'Rouge, trait plein'], ['Aucun panneau illisible', 'Vert']])}
         <p>Le seuil de nombre de panneaux est fixé par le gestionnaire. Ce relevé alimente l’indicateur d’état de la signalisation verticale.</p>` }),
     netEp: () => ({ title: 'Assainissement : évacuation des eaux pluviales', html: `
         <p><b>Incapacité à évacuer les eaux pluviales</b> : ${esc(PATHOS_OTHER[1].desc)}</p>
         <h4>Étendue relevée sur le segment</h4>
-        ${iTbl(['Constat', 'Représentation'], [['Localisé', 'Orange, trait discontinu'], ['Étendu', 'Rouge, trait plein'], ['Aucune incapacité', 'Vert']])}
+        ${iTbl(['Constat', 'Représentation'], [['Localisé', 'Rouge, trait discontinu'], ['Étendu', 'Rouge, trait plein'], ['Aucune incapacité', 'Vert']])}
         <p>Ce relevé alimente l’indicateur d’état de l’assainissement routier (et, avec les fissures, l’état de structure).</p>` }),
     prio: () => ({ title: 'Note de priorité', html: `
         <p>Pour chaque section, plusieurs notes thématiques sont calculées :</p>
@@ -1255,9 +1252,8 @@ function visibleRoads(ignoreNet) {
             else if (String(p.categorie ?? '') !== cf) return false;
         }
         if (isNet() && !ignoreNet) {
-            const d = netDef(), st = pathoState(p, d.k), aff = !!st && st.id !== 'ok', ext = $('netExtentSelect').value;
+            const d = netDef(), st = pathoState(p, d.k), aff = !!st && st.id !== 'ok';
             if ($('netOnlyAffected').checked && !aff) return false;
-            if (ext !== 'ALL' && !(aff && Number(p['e_' + d.k]) === Number(ext))) return false;
         }
         return true;
     });
@@ -1465,7 +1461,7 @@ function pathoState(p, k) {
     const def = ALL_PATHOS.find(x => x.k === k) || {}, loc = e === 1;
     if (def.aff) {                                           // relevés à gravité unique (SV, assainissement) : seule l'étendue varie
         const a = def.aff.find(x => x.e === e) || def.aff[def.aff.length - 1];
-        return { id: a.sev + (a.sev === 'l' ? 'l' : 'g'), label: a.label, color: SEV[a.sev][0], weight: a.sev === 'g' ? 6 : 5, dash: a.sev === 'l' ? '8, 6' : undefined, sev: a.sev };
+        return { id: a.sev + (a.sev === 'l' ? 'l' : 'g'), label: a.label, color: pathoAffColor(a), weight: a.sev === 'g' ? 6 : 5, dash: a.sev === 'l' ? '8, 6' : undefined, sev: a.sev };
     }
     const lv = def.grav ? (def.grav.find(x => x.v === g) || { label: 'Gravité ' + g, sev: 'g' }) : (g === 1 ? { label: 'légers', sev: 'l' } : { label: 'graves', sev: 'g' });
     const label = def.grav ? gravLabel(lv, loc) : `Défauts ${lv.label} et ${loc ? 'localisés' : 'généralisés'}`;
@@ -1473,7 +1469,7 @@ function pathoState(p, k) {
 }
 function pathoLegend(k) {
     const def = ALL_PATHOS.find(x => x.k === k) || {};
-    if (def.aff) return [{ color: ST.good, label: 'Absence de défauts' }, ...def.aff.map(a => ({ color: SEV[a.sev][0], label: a.label, dash: a.sev === 'l' })), { color: GREY, label: 'Non relevé' }];
+    if (def.aff) return [{ color: ST.good, label: 'Absence de défauts' }, ...def.aff.map(a => ({ color: pathoAffColor(a), label: a.label, dash: a.sev === 'l' })), { color: GREY, label: 'Non relevé' }];
     if (!def.grav) return [{ color: ST.good, label: 'Absence de défauts' }, { color: ST.warn, label: 'Défauts légers et localisés', dash: true }, { color: ST.warn, label: 'Défauts légers et généralisés' },
                            { color: ST.crit, label: 'Défauts graves et localisés', dash: true }, { color: ST.crit, label: 'Défauts graves et généralisés' }, { color: GREY, label: 'Non relevé' }];
     return [{ color: ST.good, label: 'Absence de défauts' },
@@ -2177,15 +2173,12 @@ function updateNetPanel() {
     const d = netDef(); if (!d) return;
     $('netTitle').textContent = d.obj + ' : ' + (d.k === 'sv' ? 'lisibilité des panneaux' : 'évacuation des eaux pluviales');
     $('netModeTitle').textContent = d.k === 'sv' ? 'Segments à panneaux illisibles' : 'Segments à incapacité d\'évacuation';
-    $('netModeDesc').textContent = d.k === 'sv' ? 'Segments où des panneaux sont mal lisibles, par étendue' : 'Segments où les eaux pluviales ne s\'évacuent pas, par étendue';
-    const sel = $('netExtentSelect'), prev = sel.dataset.obj === currentObject ? sel.value : 'ALL';
-    sel.innerHTML = '<option value="ALL">Toutes les étendues</option>' + d.aff.map(a => `<option value="${a.e}">${a.e} · ${esc(a.label)}</option>`).join('');
-    sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'ALL'; sel.dataset.obj = currentObject;
+    $('netModeDesc').textContent = d.k === 'sv' ? 'Segments où des panneaux sont mal lisibles' : 'Segments où les eaux pluviales ne s\'évacuent pas';
 }
 function openNetInfo() { openInfo(currentObject === 'signalisation' ? 'netSv' : 'netEp'); }
 function updateNetSummary() {
     const d = netDef(); if (!d) return;
-    const base = visibleRoads(true), cls = [{ id: 'ok', label: 'Absence de défauts', color: ST.good }, ...d.aff.map(a => ({ id: a.sev + (a.sev === 'l' ? 'l' : 'g'), label: a.label, color: SEV[a.sev][0] })), { id: '__nr', label: 'Non relevé', color: GREY }];
+    const base = visibleRoads(true), cls = [{ id: 'ok', label: 'Absence de défauts', color: ST.good }, ...d.aff.map(a => ({ id: a.sev + (a.sev === 'l' ? 'l' : 'g'), label: a.label, color: pathoAffColor(a) })), { id: '__nr', label: 'Non relevé', color: GREY }];
     const rows = cls.map(c => ({ ...c, count: 0, km: 0 }));
     base.forEach(f => { const st = pathoState(f.properties, d.k), id = st ? st.id : '__nr', r = rows.find(x => x.id === id); if (r) { r.count++; r.km += KM(f); } });
     const aff = rows.filter(r => r.id !== 'ok' && r.id !== '__nr'), affN = aff.reduce((a, r) => a + r.count, 0), affKm = aff.reduce((a, r) => a + r.km, 0), tot = base.reduce((a, f) => a + KM(f), 0);
@@ -2212,7 +2205,7 @@ function renderNetStats() {
     const d = netDef(), roads = scopeRoads(), total = roads.reduce((a, f) => a + KM(f), 0);
     $('statsScopeLabel').textContent = scopeLabel();
     $('statsFormSwitch').innerHTML = [['pie', 'Camembert'], ['bars', 'Barres'], ['table', 'Tableau']].map(([k, l]) => `<button class="${statsForm === k ? 'on' : ''}" onclick="setStatsForm('${k}')">${l}</button>`).join('');
-    const defs = [{ id: 'ok', label: 'Absence de défauts', color: ST.good }, ...d.aff.map(a => ({ id: a.sev + (a.sev === 'l' ? 'l' : 'g'), label: a.label, color: SEV[a.sev][0] })), NR];
+    const defs = [{ id: 'ok', label: 'Absence de défauts', color: ST.good }, ...d.aff.map(a => ({ id: a.sev + (a.sev === 'l' ? 'l' : 'g'), label: a.label, color: pathoAffColor(a) })), NR];
     const sl = tally(roads, defs, p => { const st = pathoState(p, d.k); return st ? st.id : '__nr'; });
     const aff = sl.filter(x => x.id !== 'ok' && x.id !== '__nr'), affKm = aff.reduce((a, x) => a + x.km, 0), affN = aff.reduce((a, x) => a + x.n, 0);
     const byCom = new Map();

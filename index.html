@@ -148,7 +148,7 @@
                     <i data-lucide="chart-pie" class="w-3.5 h-3.5 text-sky-600"></i><span>Statistiques du réseau</span>
                 </button>
                 <div class="grid grid-cols-4 gap-1" id="viewTabs"></div>
-                <div class="hidden grid grid-cols-2 gap-1" id="oaViewTabs"></div>
+                <div class="hidden grid grid-cols-3 gap-1" id="oaViewTabs"></div>
             </div>
 
             <div id="scopeBar" class="px-3.5 py-2.5 bg-white border-b border-slate-200 space-y-2 shrink-0">
@@ -312,6 +312,18 @@
                     <p class="text-[11px] text-slate-500 leading-relaxed">Cliquez sur un ouvrage de la carte pour ouvrir sa fiche d'identité (adresse, n° d'ouvrage, type, matériaux, état et date du diagnostic).</p>
                     <div id="oaTypeSummary" class="space-y-1.5"></div>
                 </div>
+                <div id="oaPanel-aleas" class="hidden space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Exposition aux aléas</h2>
+                        <span class="text-[10px] text-slate-400">Zonage + ouvrages</span>
+                    </div>
+                    <div>
+                        <label for="oaAleaSelect" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Type d'aléa</label>
+                        <select id="oaAleaSelect" onchange="rerenderMap()" class="w-full bg-white border border-slate-300 text-slate-800 text-xs rounded-lg p-2 font-medium focus:ring-2 focus:ring-sky-500 outline-none shadow-sm"><option value="ALL">Tous les aléas naturels</option></select>
+                    </div>
+                    <div id="oaAleaSummary" class="space-y-1.5"></div>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">Chaque ouvrage prend la couleur de l'aléa de la zone où il se situe ; « plusieurs aléas » s'il est dans plusieurs zones de types différents.</p>
+                </div>
                 <div id="oaPanel-etat" class="hidden space-y-2.5">
                     <div class="flex items-center justify-between">
                         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">État des ouvrages</h2>
@@ -322,6 +334,31 @@
                         <p class="text-[11px] text-slate-500">Colonne lue : <b id="oaEtatCol" class="text-slate-700">—</b>, modifiable depuis la fiche de l'ouvrage.</p>
                     </div>
                 </div>
+            </div>
+
+            <div id="netViewsContainer" class="hidden flex-1 overflow-y-auto p-3.5 space-y-4 custom-scrollbar">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5"><span id="netTitle">Relevé</span> <button type="button" class="info-dot" onclick="openNetInfo()" title="Définition du relevé" aria-label="Définition du relevé"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></button></h2>
+                    <span class="text-[10px] text-slate-400">Segments affectés</span>
+                </div>
+                <div class="radio-card rounded-xl border border-slate-200 p-3 space-y-2.5 transition-all">
+                    <label class="flex items-start gap-2.5 cursor-pointer">
+                        <input type="radio" name="netMode" value="affectes" checked class="hidden">
+                        <span class="radio-dot w-4 h-4 rounded-full border-2 border-slate-300 flex items-center justify-center shrink-0 mt-0.5"></span>
+                        <div class="flex-1">
+                            <span class="text-xs font-bold text-slate-800 block" id="netModeTitle">Segments affectés</span>
+                            <span class="text-[11px] text-slate-500 block" id="netModeDesc"></span>
+                        </div>
+                    </label>
+                    <div class="pl-6 space-y-2">
+                        <div>
+                            <label for="netExtentSelect" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Étendue</label>
+                            <select id="netExtentSelect" onchange="rerenderMap()" class="w-full bg-white border border-slate-300 text-slate-800 text-xs rounded-lg p-2 font-medium focus:ring-2 focus:ring-sky-500 outline-none shadow-sm"></select>
+                        </div>
+                        <label class="flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer"><input type="checkbox" id="netOnlyAffected" onchange="rerenderMap()"> N'afficher que les segments affectés</label>
+                    </div>
+                </div>
+                <div id="netSummary" class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2"></div>
             </div>
 
             <div id="otherObjectPlaceholder" class="hidden flex-1 p-6 flex flex-col items-center justify-center text-center space-y-3 bg-slate-50/50">
@@ -408,7 +445,7 @@
                     <div id="editReadOnly" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-3 text-xs"></div>
                     <div id="editMissing" class="hidden bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3 text-xs"></div>
                     <div id="editTarget" class="bg-sky-50 border border-sky-200 rounded-xl p-3 space-y-1"></div>
-                    <button onclick="prefillWorksDone()" class="w-full text-left bg-white border border-slate-200 hover:bg-slate-50 rounded-xl p-2.5 text-xs"><b class="text-slate-800">Travaux réalisés : pré-remplir</b><br><span class="text-[11px] text-slate-500">Pathologies et état de surface à 0, solution « Aucune », année de construction = année en cours.</span></button>
+                    <button id="prefillBtn" onclick="prefillWorksDone()" class="w-full text-left bg-white border border-slate-200 hover:bg-slate-50 rounded-xl p-2.5 text-xs"><b class="text-slate-800">Travaux réalisés : pré-remplir</b><br><span class="text-[11px] text-slate-500">Pathologies et état de surface à 0, solution « Aucune », année de construction = année en cours.</span></button>
                     <div id="editForm" class="space-y-3"></div>
                     <div id="editConfirm" class="hidden bg-sky-50 border border-sky-300 rounded-xl p-3 space-y-2"></div>
                     <div class="flex flex-col gap-2 sticky bottom-0 bg-white/95 pt-2 pb-1">
@@ -501,8 +538,14 @@ const PATHOS = [
 ];
 // Relevés portés par la même table mais destinés à d'autres objets du réseau (modules à venir)
 const PATHOS_OTHER = [
-    { k: 'sv', label: 'Lisibilité de la signalisation verticale', obj: 'Signalisation verticale' },
-    { k: 'ep', label: 'Évacuation des eaux pluviales',            obj: 'Assainissement' }
+    { k: 'sv', label: 'Lisibilité de la signalisation verticale', obj: 'Signalisation verticale',
+      grav: [{ v: 1, label: 'Panneaux mal lisibles', sev: 'g', acc: 'mp' }],
+      aff: [{ e: 1, label: 'Nb de panneaux illisibles < seuil', short: 'Nb de panneaux < seuil', sev: 'l' }, { e: 2, label: 'Nb de panneaux illisibles > seuil', short: 'Nb de panneaux > seuil', sev: 'g' }],
+      desc: 'Panneau jugé mauvais : non visible (masqué par la végétation) et/ou non lisible (message mal perçu ou non perçu, panneau délavé, graffiti, affichette, etc.) et/ou déformé.' },
+    { k: 'ep', label: 'Évacuation des eaux pluviales', obj: 'Assainissement',
+      grav: [{ v: 1, label: 'Incapacité à évacuer les eaux pluviales', sev: 'g', acc: 'f' }],
+      aff: [{ e: 1, label: 'Incapacité localisée à évacuer les EP', short: 'Localisé', sev: 'l' }, { e: 2, label: 'Incapacité étendue à évacuer les EP', short: 'Étendu', sev: 'g' }],
+      desc: 'Avaloirs ou grilles bouchées, traversées insuffisantes, fossés non entretenus ou sous-dimensionnés, accotements non dérasés ou saignées dans les accotements non entretenues.' }
 ];
 const ALL_PATHOS = [...PATHOS, ...PATHOS_OTHER];
 const SOLUTIONS = ['Aucune', 'Entretien courant', 'ESU / MBCF', 'BB', 'Reprise structurelle / reprofilage'];
@@ -513,6 +556,7 @@ const ETEND = { m: ['localisé', 'généralisé'], f: ['localisée', 'générali
 const gravLabel = (x, loc) => `${x.label} ${ETEND[x.acc || 'm'][loc ? 0 : 1]}`;
 const gravLevels = p => p.grav ? [{ v: 0, l: '0 · Aucune' }, ...p.grav.map(x => ({ v: x.v, l: x.v + ' · ' + x.label }))] : LEVELS_G;   // niveaux de gravité propres à la pathologie
 const LEVELS_E = [{ v: 0, l: '0 · Nulle' }, { v: 1, l: '1 · Localisée' }, { v: 2, l: '2 · Généralisée' }];
+const etendLevels = p => p.aff ? [{ v: 0, l: '0 · Aucune' }, ...p.aff.map(a => ({ v: a.e, l: a.e + ' · ' + a.short }))] : LEVELS_E;
 // Couleurs d'état (validées avec le script de la skill dataviz : bande de luminosité, séparation CVD, vision normale)
 const ST = { good: '#0ca30c', warn: '#eda100', orange: '#e0521a', crit: '#d03b3b', dark: '#9b1c1c', none: '#898781', etat_v_good: '#2b83ba', etat_good: '#c7e8ad', etat_bad: '#fec980', etat_v_bad: '#d7191c' };
 // Sévérité : v = très léger (jaune-vert, entre le vert et le jaune), l = léger, g = grave  ->  [couleur, épaisseur]
@@ -549,7 +593,7 @@ const FIELDS = [
         const g = PATHOS_OTHER.includes(p) ? 'Autres relevés (SV / assainissement)' : 'Pathologies';
         return [
             { k: 'g_' + p.k, g, label: 'Gravité · ' + p.label, c: ['G_' + p.k, 'g_' + p.k], t: 'Int', kind: 'level', levels: gravLevels(p) },
-            { k: 'e_' + p.k, g, label: 'Étendue · ' + p.label, c: ['E_' + p.k, 'e_' + p.k], t: 'Int', kind: 'level', levels: LEVELS_E }
+            { k: 'e_' + p.k, g, label: 'Étendue · ' + p.label, c: ['E_' + p.k, 'e_' + p.k], t: 'Int', kind: 'level', levels: etendLevels(p) }
         ];
     }),
     { k: 'etat_surf',   g: 'État & programmation', label: 'Indicateur d\'état de surface',   c: ['Ind_etat_surface', 'ind_etat_sur'], t: 'Int', kind: 'level', levels: INDIC.map(i => ({ v: i.v, l: i.label })) },
@@ -596,6 +640,9 @@ const OBJECTS = {
     chaussee: ['Chaussée', 'route'], ouvrages: ['Ouvrages d\'art', 'bridge'],
     signalisation: ['Signalisation verticale', 'signpost'], assainissement: ['Assainissement', 'droplets']
 };
+const OBJ_PATHO = { signalisation: 'sv', assainissement: 'ep' };       // objet du réseau -> relevé porté par la table des segments
+const isNet = () => currentObject in OBJ_PATHO;
+const netDef = () => PATHOS_OTHER.find(p => p.k === OBJ_PATHO[currentObject]);
 const VIEW_TABS = [
     ['patrimoine', 'Patrimoine', 'landmark', 'Patrimoine'], ['usage', 'Usage & Aléas', 'truck', 'Usage'],
     ['pathologies', 'Pathologies', 'activity', 'Pathologies'], ['programmation', 'Programmation', 'calendar-check', 'Program.']
@@ -868,11 +915,11 @@ function initGristConnection() {
 function demoData() {
     const P = (g, e) => ({ g, e });
     const rows = [
-        ['VCC1', 'Route du Loup', 'CHEMIN', 'Thizy', 420.5, 2, 3, 2, 'BB', 6.8, { fiss: P(2, 2), rep: P(1, 2), ndp: P(1, 1) }, [[4.3815, 46.0710], [4.3845, 46.0732], [4.3878, 46.0748]]],
-        ['VCC2', 'Route de la Roche', 'CHEMIN', 'Thizy', 680, 3, 2, 1, 'Entretien courant', 3.4, { fiss: P(1, 1), def_surf: P(1, 2) }, [[4.3878, 46.0748], [4.3910, 46.0730], [4.3948, 46.0712]]],
+        ['VCC1', 'Route du Loup', 'CHEMIN', 'Thizy', 420.5, 2, 3, 2, 'BB', 6.8, { fiss: P(2, 2), rep: P(1, 2), ndp: P(1, 1), ep: P(1, 1) }, [[4.3815, 46.0710], [4.3845, 46.0732], [4.3878, 46.0748]]],
+        ['VCC2', 'Route de la Roche', 'CHEMIN', 'Thizy', 680, 3, 2, 1, 'Entretien courant', 3.4, { fiss: P(1, 1), def_surf: P(1, 2), sv: P(1, 1), ep: P(1, 2) }, [[4.3878, 46.0748], [4.3910, 46.0730], [4.3948, 46.0712]]],
         ['CR1', 'Chemin du Moulin', 'CR', 'Ronno', 315.2, 3, 0, 0, 'Aucune', 1.6, {}, [[4.3845, 46.0732], [4.3860, 46.0702], [4.3895, 46.0685]]],
-        ['VCR1', 'Rue de la Mairie', 'RUES', 'Ronno', 145, 1, 3, 3, 'Reprise structurelle / reprofilage', 8.9, { fiss: P(2, 1), ndp: P(2, 2), def_c: P(2, 2) }, [[4.3895, 46.0685], [4.3935, 46.0692]]],
-        ['VCR2', 'Rue des Écoles', 'RUES', 'Amplepuis', 260, 1, 1, 1, 'ESU / MBCF', 4.2, { fiss: P(1, 2) }, [[4.3860, 46.0702], [4.3830, 46.0690]]],
+        ['VCR1', 'Rue de la Mairie', 'RUES', 'Ronno', 145, 1, 3, 3, 'Reprise structurelle / reprofilage', 8.9, { fiss: P(2, 1), ndp: P(2, 2), def_c: P(2, 2), sv: P(1, 2) }, [[4.3895, 46.0685], [4.3935, 46.0692]]],
+        ['VCR2', 'Rue des Écoles', 'RUES', 'Amplepuis', 260, 1, 1, 1, 'ESU / MBCF', 4.2, { fiss: P(1, 2), ep: P(1, 1) }, [[4.3860, 46.0702], [4.3830, 46.0690]]],
         ['VCR3', '', 'À qualifier', 'Amplepuis', 190, null, 0, 0, 'Aucune', 2.0, {}, null]
     ];
     const seg = { id: [], Pk: [], Num: [], Nom_voie: [], Classification: [], Commune: [], Longueur_m: [], Categorie: [], Ind_etat_surface: [], Ind_etat_structure: [], Solution: [], Note_prio: [], Annee_construction: [], Technique_realisee: [], Date_releve: [], Geometrie: [] };
@@ -902,7 +949,7 @@ function demoOA() {
     const rows = [
         ['THIZY LES BOURGS', 'Route du Loup', 'VCC1', 'Tlb 01', 'Busage', 'Tuyau beton', 'Ruisseau de Montceau', '10/09/2018', 'Niveau 4 - Ouvrage en bon etat', 'A FAIRE', '', 'Niveau 4 - Ouvrage en bon etat', '', [4.3830, 46.0722]],
         ['THIZY LES BOURGS', 'Route de la Roche', 'VCC2', 'Tlb 02', 'Pont', 'Maconnerie', 'La Trambouze', '20/09/2016', 'Niveau 2 - A programmer', 'A FAIRE', '', 'Niveau 2 - A programmer', 'Fissuration de la voute, affouillement en pied de pile', [4.3905, 46.0733]],
-        ['RONNO', 'Chemin du Moulin', 'CR1', 'Ron 01', 'Dalot', 'Beton arme', 'Le Desert', '15/05/2016', 'Niveau 3 -  A surveiller', 'A FAIRE', '', 'Niveau 3 -  A surveiller', 'Evacuation des branchages en aval', [4.3868, 46.0692]],
+        ['RONNO', 'Chemin du Moulin', 'CR1', 'Ron 01', 'Dalot', 'Beton arme', 'Le Desert', '15/05/2016', 'Niveau 3 -  A surveiller', 'A FAIRE', '', 'Niveau 3 -  A surveiller', 'Evacuation des branchages en aval', [4.3880, 46.0698]],
         ['RONNO', 'Rue de la Mairie', 'VCR1', 'Ron 02', 'Pont', 'Beton precontraint', 'La Trambouze', '/', '/', 'A FAIRE', '', '/', '', [4.3918, 46.0689]],
         ['AMPLEPUIS', 'Rue des Ecoles', 'VCR2', 'Amp 01', 'Busage', 'Tuyau acier', 'Ruisseau des Ecoles', '02/10/2016', 'Niveau 1 - Urgence', 'A FAIRE', '', 'Niveau 1 - Urgence', 'Effondrement partiel du radier', [4.3840, 46.0693]],
         ['AMPLEPUIS', 'Chemin de la Source', 'CR2', 'Amp 02', 'Inconnu', 'Inconnu', '', '/', '/', 'A FAIRE', '', 'A determiner', '', [4.3815, 46.0668]]
@@ -1029,6 +1076,16 @@ const INFO = {
                 ['Tranchée', 'Fissurée (localement ou globalement)', '–', '–', 'Affaissée / faïencée et étendue']], 1)}
             <p>Sur une unité d’analyse, plusieurs familles peuvent être déclenchées : la solution retenue est celle de <b>plus grande ampleur</b>.</p>` };
     },
+    netSv: () => ({ title: 'Signalisation verticale : lisibilité des panneaux', html: `
+        <p>${esc(PATHOS_OTHER[0].desc)}</p>
+        <h4>Étendue relevée sur le segment</h4>
+        ${iTbl(['Constat', 'Représentation'], [['Nb de panneaux illisibles &lt; seuil', 'Orange, trait discontinu'], ['Nb de panneaux illisibles &gt; seuil', 'Rouge, trait plein'], ['Aucun panneau illisible', 'Vert']])}
+        <p>Le seuil de nombre de panneaux est fixé par le gestionnaire. Ce relevé alimente l’indicateur d’état de la signalisation verticale.</p>` }),
+    netEp: () => ({ title: 'Assainissement : évacuation des eaux pluviales', html: `
+        <p><b>Incapacité à évacuer les eaux pluviales</b> : ${esc(PATHOS_OTHER[1].desc)}</p>
+        <h4>Étendue relevée sur le segment</h4>
+        ${iTbl(['Constat', 'Représentation'], [['Localisé', 'Orange, trait discontinu'], ['Étendu', 'Rouge, trait plein'], ['Aucune incapacité', 'Vert']])}
+        <p>Ce relevé alimente l’indicateur d’état de l’assainissement routier (et, avec les fissures, l’état de structure).</p>` }),
     prio: () => ({ title: 'Note de priorité', html: `
         <p>Pour chaque section, plusieurs notes thématiques sont calculées :</p>
         <ul>
@@ -1057,7 +1114,7 @@ function buildStaticUI() {
     $('objNav').innerHTML = Object.entries(OBJECTS).map(([k, [l, ic]]) =>
         `<button onclick="switchNetworkObject('${k}')" id="objBtn-${k}" class="obj-tab px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all text-slate-300 hover:text-white hover:bg-slate-800 shrink-0">
             ${ic === 'bridge' ? BRIDGE_SVG(14) : `<i data-lucide="${ic}" class="w-3.5 h-3.5"></i>`}<span>${l}</span></button>`).join('');
-    $('oaViewTabs').innerHTML = [['patrimoine', 'Patrimoine', 'landmark'], ['etat', 'État', 'activity']].map(([k, l, ic]) =>
+    $('oaViewTabs').innerHTML = [['patrimoine', 'Patrimoine', 'landmark'], ['etat', 'État', 'activity'], ['aleas', 'Aléas', 'triangle-alert']].map(([k, l, ic]) =>
         `<button onclick="switchOAView('${k}')" id="oaTab-${k}" class="oa-tab py-2 px-1 text-[11px] font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-t-lg flex flex-col items-center gap-1 transition-all">
             <i data-lucide="${ic}" class="w-3.5 h-3.5"></i><span>${l}</span></button>`).join('');
     $('viewTabs').innerHTML = VIEW_TABS.map(([k, l, ic]) =>
@@ -1089,10 +1146,12 @@ function switchNetworkObject(k, silent) {
     $('objBtn-' + k).className = 'obj-tab px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all bg-sky-600 text-white shadow-sm shrink-0';
     $('activeObjectBadge').textContent = 'Objet : ' + OBJECTS[k][0];
     const isCh = k === 'chaussee';
-    const isOA = k === 'ouvrages';
+    const isOA = k === 'ouvrages', isN = k in OBJ_PATHO;
     $('chausseeViewsContainer').classList.toggle('hidden', !isCh);
     $('ouvragesViewsContainer').classList.toggle('hidden', !isOA);
-    $('otherObjectPlaceholder').classList.toggle('hidden', isCh || isOA);
+    $('netViewsContainer').classList.toggle('hidden', !isN);
+    $('otherObjectPlaceholder').classList.toggle('hidden', isCh || isOA || isN);
+    if (isN) updateNetPanel();
     $('legendObj').textContent = OBJECTS[k][0];
     if (!isCh && !isOA) $('placeholderObjTitle').textContent = 'Module ' + OBJECTS[k][0];
     applyToolVisibility();
@@ -1183,17 +1242,22 @@ function onPrioInput(w) {
 }
 function resetPrioFilter() { prioRange = null; syncPrioUI(); rerenderMap(); }
 
-function visibleRoads() {
+function visibleRoads(ignoreNet) {
     const q = $('globalSearchInput').value.toLowerCase().trim();
     const commune = $('communeFilter').value, cf = $('categoryFilter') ? $('categoryFilter').value : 'ALL';
     return ASSIGNED.chaussee.filter(f => {
         const p = f.properties;
         if (commune !== 'ALL' && p.commune !== commune) return false;
-        if (currentViewTab === 'programmation' && prioRange) { const v = parseFloat(p.prio); if (isNaN(v) || v < prioRange[0] - 1e-9 || v > prioRange[1] + 1e-9) return false; }
+        if (!isNet() && currentViewTab === 'programmation' && prioRange) { const v = parseFloat(p.prio); if (isNaN(v) || v < prioRange[0] - 1e-9 || v > prioRange[1] + 1e-9) return false; }
         if (q && !`${p.num || ''} ${p.nom_voie || ''} ${p.commune || ''} ${p.id ?? ''}`.toLowerCase().includes(q)) return false;
         if (cf !== 'ALL') {
             if (cf === '__EMPTY__') { if (filled(p.categorie)) return false; }
             else if (String(p.categorie ?? '') !== cf) return false;
+        }
+        if (isNet() && !ignoreNet) {
+            const d = netDef(), st = pathoState(p, d.k), aff = !!st && st.id !== 'ok', ext = $('netExtentSelect').value;
+            if ($('netOnlyAffected').checked && !aff) return false;
+            if (ext !== 'ALL' && !(aff && Number(p['e_' + d.k]) === Number(ext))) return false;
         }
         return true;
     });
@@ -1217,7 +1281,8 @@ function rerenderMap(zoom) {
     $('progFilteredCount').textContent = `${roads.length} segment${roads.length > 1 ? 's' : ''}`;
     $('progFilteredLength').textContent = km >= 1 ? `${km.toFixed(2)} km` : `${Math.round(km * 1000)} m`;
 
-    if (currentViewTab === 'patrimoine' && currentPatrimoineMode === 'sol_support') renderSolsLayer();
+    if (isNet()) { /* pas de couche de fond */ }
+    else if (currentViewTab === 'patrimoine' && currentPatrimoineMode === 'sol_support') renderSolsLayer();
     else if (currentViewTab === 'usage' && currentUsageMode === 'aleas') renderAleasLayer();
 
     EV = buildStyleEvaluator(roads);
@@ -1231,8 +1296,9 @@ function rerenderMap(zoom) {
             layer.on('click', e => { L.DomEvent.stopPropagation(e); openInspectorForFeature(feature, false); });
         }
     }).addTo(map);
-    if (currentViewTab === 'patrimoine' && currentPatrimoineMode === 'segments_noeuds') renderSegmentEndpoints(roads);
+    if (!isNet() && currentViewTab === 'patrimoine' && currentPatrimoineMode === 'segments_noeuds') renderSegmentEndpoints(roads);
     updateDynamicLegend(EV);
+    if (isNet()) updateNetSummary();
     refreshToolPanel();
     if (zoom) zoomToNetwork();
 }
@@ -1261,12 +1327,15 @@ function aleaColorMap() {                                   // une couleur stabl
     return map;
 }
 function updateAleaFilterOptions() {
-    const sel = $('aleaTypeSelect'); if (!sel) return;
-    const prev = sel.value, count = {};
+    const count = {};
     ASSIGNED.aleas.forEach(f => { const t = nz(f.properties.alea_type); count[t] = (count[t] || 0) + 1; });
     const types = aleaTypes();
-    sel.innerHTML = `<option value="ALL">Tous les aléas naturels</option>` + types.map(t => `<option value="${esc(t)}">${esc(t)} (${count[t]})</option>`).join('');
-    sel.value = types.includes(prev) ? prev : 'ALL';
+    ['aleaTypeSelect', 'oaAleaSelect'].forEach(id => {
+        const sel = $(id); if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = `<option value="ALL">Tous les aléas naturels</option>` + types.map(t => `<option value="${esc(t)}">${esc(t)} (${count[t]})</option>`).join('');
+        sel.value = types.includes(prev) ? prev : 'ALL';
+    });
 }
 function renderAleasLayer() {
     const all = ASSIGNED.aleas;
@@ -1299,6 +1368,10 @@ function renderSegmentEndpoints(roads) {
 
 /* ---- Évaluateur de style + éléments de légende ---- */
 function buildStyleEvaluator(roads) {
+    if (isNet()) {                                            // signalisation verticale / assainissement : segments affectés par le relevé
+        const d = netDef();
+        return { title: d.label, items: pathoLegend(d.k), getStyle: f => { const st = pathoState(f.properties, d.k); return st ? { color: st.color, weight: st.weight, dashArray: st.dash } : { color: GREY, weight: 4 }; } };
+    }
     const has = k => roads.some(f => filled(f.properties[k]));
     const absent = (title, banner, desc) => {
         showMissingDataWarning(banner, desc);
@@ -1390,12 +1463,17 @@ function pathoState(p, k) {
     const g = Number(gRaw), e = Number(eRaw);
     if (!g || !e) return { id: 'ok', label: 'Absence de défauts', color: ST.good, weight: 4 };
     const def = ALL_PATHOS.find(x => x.k === k) || {}, loc = e === 1;
+    if (def.aff) {                                           // relevés à gravité unique (SV, assainissement) : seule l'étendue varie
+        const a = def.aff.find(x => x.e === e) || def.aff[def.aff.length - 1];
+        return { id: a.sev + (a.sev === 'l' ? 'l' : 'g'), label: a.label, color: SEV[a.sev][0], weight: a.sev === 'g' ? 6 : 5, dash: a.sev === 'l' ? '8, 6' : undefined, sev: a.sev };
+    }
     const lv = def.grav ? (def.grav.find(x => x.v === g) || { label: 'Gravité ' + g, sev: 'g' }) : (g === 1 ? { label: 'légers', sev: 'l' } : { label: 'graves', sev: 'g' });
     const label = def.grav ? gravLabel(lv, loc) : `Défauts ${lv.label} et ${loc ? 'localisés' : 'généralisés'}`;
     return { id: lv.sev + (loc ? 'l' : 'g'), label, color: SEV[lv.sev][0], weight: lv.sev === 'g' ? (loc ? 5.5 : 6) : SEV[lv.sev][1], dash: loc ? '8, 6' : undefined, sev: lv.sev };
 }
 function pathoLegend(k) {
     const def = ALL_PATHOS.find(x => x.k === k) || {};
+    if (def.aff) return [{ color: ST.good, label: 'Absence de défauts' }, ...def.aff.map(a => ({ color: SEV[a.sev][0], label: a.label, dash: a.sev === 'l' })), { color: GREY, label: 'Non relevé' }];
     if (!def.grav) return [{ color: ST.good, label: 'Absence de défauts' }, { color: ST.warn, label: 'Défauts légers et localisés', dash: true }, { color: ST.warn, label: 'Défauts légers et généralisés' },
                            { color: ST.crit, label: 'Défauts graves et localisés', dash: true }, { color: ST.crit, label: 'Défauts graves et généralisés' }, { color: GREY, label: 'Non relevé' }];
     return [{ color: ST.good, label: 'Absence de défauts' },
@@ -1462,6 +1540,7 @@ function switchInspectorTab(k) {
     document.querySelectorAll('.insp-tab').forEach(b => { b.className = 'insp-tab py-1.5 px-1 rounded-md text-[10px] font-medium text-slate-600 hover:text-slate-900'; });
     const b = $('inspTab-' + k); if (b) b.className = 'insp-tab py-1.5 px-1 rounded-md text-[10px] font-bold bg-white text-sky-700 shadow-sm';
     if (!selectedFeature) return;
+    if (isNet()) return renderNetFiche();
     const p = selectedFeature.properties, box = $('inspectorContent');
     const row = (label, v, badge) => {
         const val = filled(v) ? (badge ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold" style="background-color:${badge};color:${textOn(badge)}">${esc(v)}</span>` : `<span class="font-semibold text-slate-800 text-right">${esc(v)}</span>`)
@@ -1556,8 +1635,9 @@ const FIELD_BY_KEY = Object.fromEntries(FIELDS.map(f => [f.k, f]));
 function applyToolVisibility() {
     const isCh = currentObject === 'chaussee';
     const isOA = currentObject === 'ouvrages';
-    $('statsToggleBtn').classList.toggle('hidden', !isCh);
-    $('scopeBar').classList.toggle('hidden', !isCh);
+    const isN = currentObject in OBJ_PATHO;
+    $('statsToggleBtn').classList.toggle('hidden', !(isCh || isN));
+    $('scopeBar').classList.toggle('hidden', !(isCh || isN));
     $('viewTabs').classList.toggle('hidden', !isCh);
     $('oaViewTabs').classList.toggle('hidden', !isOA);
     $('oaScopeBar').classList.toggle('hidden', !isOA);
@@ -1590,7 +1670,8 @@ function updateSegPane() {
     $('oaContent').classList.toggle('hidden', !oa || rightMode !== 'segment' || !has);
     $('segEmpty').classList.toggle('hidden', rightMode !== 'segment' || has);
     $('segEmptyText').textContent = oa ? "Cliquez sur un ouvrage de la carte pour afficher sa fiche d'identité." : "Cliquez sur un segment de la carte pour afficher sa fiche et pouvoir l'éditer.";
-    $('inspTabs').classList.toggle('hidden', editing);
+    $('inspTabs').classList.toggle('hidden', editing || isNet());
+    $('prefillBtn').classList.toggle('hidden', isNet());
     $('inspectorContent').classList.toggle('hidden', editing);
     $('editPane').classList.toggle('hidden', !editing);
     $('inspEditBtn').innerHTML = editing ? '<i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Retour à la fiche'
@@ -1640,7 +1721,7 @@ function scopeLabel() {
     if (cf && cf.value !== 'ALL') parts.push('Catégorie : ' + cf.selectedOptions[0].text);
     const q = $('globalSearchInput').value.trim();
     if (q) parts.push('« ' + q + ' »');
-    if (currentViewTab === 'programmation' && prioRange) parts.push('note de priorité de ' + prioRange[0].toFixed(1) + ' à ' + prioRange[1].toFixed(1));
+    if (!isNet() && currentViewTab === 'programmation' && prioRange) parts.push('note de priorité de ' + prioRange[0].toFixed(1) + ' à ' + prioRange[1].toFixed(1));
     if ($('viewportOnly').checked) parts.push('emprise de la carte');
     return parts.join(' · ');
 }
@@ -1733,10 +1814,11 @@ function toggleCustom(k) {
     if (on) inp.focus();
 }
 
+const editFields = () => FIELDS.filter(f => f.kind && (!isNet() || f.k === 'g_' + netDef().k || f.k === 'e_' + netDef().k));
 function renderEditForm() {
     const why = editReadOnlyReason();
     const ro = $('editReadOnly'); ro.classList.toggle('hidden', !why); ro.textContent = why;
-    const missing = why ? [] : FIELDS.filter(f => f.kind && !colOfKey(f.k));
+    const missing = why ? [] : editFields().filter(f => !colOfKey(f.k));
     const mb = $('editMissing');
     mb.classList.toggle('hidden', !missing.length);
     if (missing.length) {
@@ -1747,7 +1829,7 @@ function renderEditForm() {
     const field = f => `<div class="space-y-1"><label class="block text-[11px] font-semibold text-slate-600">${esc(f.editLabel || f.label)}</label>${editControl(f)}</div>`;
     const pathoRows = list => `<div class="grid grid-cols-[1.2fr_1fr_1fr] gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 pb-1"><span>Pathologie</span><span>Gravité</span><span>Étendue</span></div>` +
         list.map(p => `<div class="grid grid-cols-[1.2fr_1fr_1fr] gap-2 items-center py-1 border-t border-slate-100"><span class="text-[11px] font-medium text-slate-700 leading-tight">${esc(p.label)}</span>${editControl(FIELD_BY_KEY['g_' + p.k])}${editControl(FIELD_BY_KEY['e_' + p.k])}</div>`).join('');
-    $('editForm').innerHTML = EDIT_GROUPS.map(g => {
+    $('editForm').innerHTML = (isNet() ? [{ title: netDef().label, patho: [netDef()] }] : EDIT_GROUPS).map(g => {
         const body = g.patho ? pathoRows(g.patho) : `<div class="grid grid-cols-2 gap-2.5">${g.keys.map(k => field(FIELD_BY_KEY[k])).join('')}</div>`;
         return g.collapsed
             ? `<details class="bg-white rounded-xl border border-slate-200 p-3"><summary class="text-[11px] font-bold uppercase tracking-wider text-slate-500 cursor-pointer">${esc(g.title)}</summary><div class="pt-2">${body}</div></details>`
@@ -1886,7 +1968,7 @@ async function undoLastEdit() {
 
 async function createMissingColumns() {
     const tid = tableOfRole('chaussee');
-    const missing = FIELDS.filter(f => f.kind && !colOfKey(f.k));
+    const missing = editFields().filter(f => !colOfKey(f.k));
     if (!tid || !missing.length || editBusy) return;
     setEditBusy(true);
     try {
@@ -2087,7 +2169,65 @@ function histoCard(roads, scopeKm) {
     return `<figure class="stat-card"><figcaption><span class="stat-title">Pathologies : linéaire par gravité et étendue</span>${statsForm === 'table' ? '' : unitSw}</figcaption>${body}</figure>`;
 }
 
+
+/* =========================================================================
+   10f. OBJETS SIGNALISATION VERTICALE ET ASSAINISSEMENT (segments affectés)
+   ========================================================================= */
+function updateNetPanel() {
+    const d = netDef(); if (!d) return;
+    $('netTitle').textContent = d.obj + ' : ' + (d.k === 'sv' ? 'lisibilité des panneaux' : 'évacuation des eaux pluviales');
+    $('netModeTitle').textContent = d.k === 'sv' ? 'Segments à panneaux illisibles' : 'Segments à incapacité d\'évacuation';
+    $('netModeDesc').textContent = d.k === 'sv' ? 'Segments où des panneaux sont mal lisibles, par étendue' : 'Segments où les eaux pluviales ne s\'évacuent pas, par étendue';
+    const sel = $('netExtentSelect'), prev = sel.dataset.obj === currentObject ? sel.value : 'ALL';
+    sel.innerHTML = '<option value="ALL">Toutes les étendues</option>' + d.aff.map(a => `<option value="${a.e}">${a.e} · ${esc(a.label)}</option>`).join('');
+    sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'ALL'; sel.dataset.obj = currentObject;
+}
+function openNetInfo() { openInfo(currentObject === 'signalisation' ? 'netSv' : 'netEp'); }
+function updateNetSummary() {
+    const d = netDef(); if (!d) return;
+    const base = visibleRoads(true), cls = [{ id: 'ok', label: 'Absence de défauts', color: ST.good }, ...d.aff.map(a => ({ id: a.sev + (a.sev === 'l' ? 'l' : 'g'), label: a.label, color: SEV[a.sev][0] })), { id: '__nr', label: 'Non relevé', color: GREY }];
+    const rows = cls.map(c => ({ ...c, count: 0, km: 0 }));
+    base.forEach(f => { const st = pathoState(f.properties, d.k), id = st ? st.id : '__nr', r = rows.find(x => x.id === id); if (r) { r.count++; r.km += KM(f); } });
+    const aff = rows.filter(r => r.id !== 'ok' && r.id !== '__nr'), affN = aff.reduce((a, r) => a + r.count, 0), affKm = aff.reduce((a, r) => a + r.km, 0), tot = base.reduce((a, f) => a + KM(f), 0);
+    const kpi = (l, v) => `<div class="bg-white border border-slate-200 rounded-lg p-2 text-center"><div class="text-[10px] text-slate-500">${l}</div><div class="text-sm font-bold text-slate-800">${v}</div></div>`;
+    $('netSummary').innerHTML = `<div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Dans la sélection (${base.length} segment${base.length > 1 ? 's' : ''})</div>
+        <div class="grid grid-cols-3 gap-2">${kpi('Affectés', affN)}${kpi('Linéaire affecté', fmtKm(affKm))}${kpi('Part du linéaire', fmtPct(tot ? 100 * affKm / tot : 0))}</div>` +
+        oaBarRows(rows.filter(r => r.count).map(r => ({ ...r, label: `${r.label} · ${fmtKm(r.km)}` })), base.length);
+}
+function renderNetFiche() {
+    const f = selectedFeature, p = f.properties, d = netDef(), st = pathoState(p, d.k), box = $('inspectorContent');
+    const row = (label, v, badge) => {
+        const val = filled(v) ? (badge ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold text-right" style="background-color:${badge};color:${textOn(badge)}">${esc(v)}</span>` : `<span class="font-semibold text-slate-800 text-right">${esc(v)}</span>`) : '<span class="text-slate-400 italic font-normal">Non renseigné</span>';
+        return `<div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0 gap-2"><span class="text-slate-500 shrink-0">${label}</span>${val}</div>`;
+    };
+    const card = (title, body, extra = '') => `<div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80"><h4 class="text-[10px] font-bold uppercase tracking-wider text-sky-700 mb-1.5 flex items-center justify-between">${title}${extra}</h4>${body}</div>`;
+    const lvl = (levels, v) => filled(v) ? ((levels.find(o => o.v === Number(v)) || { l: String(v) }).l) : null;
+    box.innerHTML = card(esc(d.label), row('Constat', st ? st.label : null, st ? st.color : null) + row('Gravité', lvl(gravLevels(d), p['g_' + d.k])) + row('Étendue', lvl(etendLevels(d), p['e_' + d.k])),
+            `<button type="button" class="info-dot normal-case" onclick="openNetInfo()" title="Définition du relevé" aria-label="Définition du relevé">${INFO_SVG_HTML}</button>`) +
+        card('Segment', row('Numéro de voie', p.num) + row('Nom de la voie', p.nom_voie) + row('Commune', p.commune) + row('Catégorie de la voie', p.categorie) + row('Longueur du segment', filled(p.longueur) ? Math.round(p.longueur) + ' m' : null)) +
+        card('Définition du relevé', `<p class="text-slate-600 leading-relaxed">${esc(d.desc)}</p>`);
+}
+const INFO_SVG_HTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>';
+function renderNetStats() {
+    const d = netDef(), roads = scopeRoads(), total = roads.reduce((a, f) => a + KM(f), 0);
+    $('statsScopeLabel').textContent = scopeLabel();
+    $('statsFormSwitch').innerHTML = [['pie', 'Camembert'], ['bars', 'Barres'], ['table', 'Tableau']].map(([k, l]) => `<button class="${statsForm === k ? 'on' : ''}" onclick="setStatsForm('${k}')">${l}</button>`).join('');
+    const defs = [{ id: 'ok', label: 'Absence de défauts', color: ST.good }, ...d.aff.map(a => ({ id: a.sev + (a.sev === 'l' ? 'l' : 'g'), label: a.label, color: SEV[a.sev][0] })), NR];
+    const sl = tally(roads, defs, p => { const st = pathoState(p, d.k); return st ? st.id : '__nr'; });
+    const aff = sl.filter(x => x.id !== 'ok' && x.id !== '__nr'), affKm = aff.reduce((a, x) => a + x.km, 0), affN = aff.reduce((a, x) => a + x.n, 0);
+    const byCom = new Map();
+    roads.forEach(f => { const st = pathoState(f.properties, d.k); if (st && st.id !== 'ok') { const c = nz(f.properties.commune), e = byCom.get(c) || { id: c, label: c, km: 0, n: 0 }; e.km += KM(f); e.n++; byCom.set(c, e); } });
+    let coms = [...byCom.values()].sort((a, b) => b.km - a.km);
+    if (coms.length > 8) { const rest = coms.slice(7); coms = [...coms.slice(0, 7), { id: '__autres', label: `Autres communes (${rest.length})`, km: rest.reduce((a, x) => a + x.km, 0), n: rest.reduce((a, x) => a + x.n, 0) }]; }
+    coms.forEach((c, i) => { c.color = PALETTE[i % PALETTE.length]; });
+    const kpi = (l, v, s) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+    $('statsBody').innerHTML = `<div class="kpi-row">${kpi('Segments affectés', fmtNum(affN, 0), 'sur ' + fmtNum(roads.length, 0))}${kpi('Linéaire affecté', fmtKm(affKm), 'cumulé')}${kpi('Part du linéaire', fmtPct(total ? 100 * affKm / total : 0), 'de la sélection')}</div>` +
+        partCard(d.label, 'linéaire par étendue', sl, total) +
+        (coms.length ? partCard('Linéaire affecté par commune', 'communes les plus touchées', coms, affKm) : '');
+}
+
 function renderStats() {
+    if (isNet()) return renderNetStats();
     const roads = scopeRoads(), total = roads.reduce((a, f) => a + KM(f), 0);
     $('statsScopeLabel').textContent = scopeLabel();
     $('statsFormSwitch').innerHTML = [['pie', 'Camembert'], ['bars', 'Barres'], ['table', 'Tableau']].map(([k, l]) => `<button class="${statsForm === k ? 'on' : ''}" onclick="setStatsForm('${k}')">${l}</button>`).join('');
@@ -2347,13 +2487,38 @@ function switchOAView(k, silent) {
     $('oaTab-' + k).className = 'oa-tab py-2 px-1 text-[11px] font-semibold border-b-2 border-sky-600 text-sky-700 bg-white rounded-t-lg flex flex-col items-center gap-1 transition-all';
     $('oaPanel-patrimoine').classList.toggle('hidden', k !== 'patrimoine');
     $('oaPanel-etat').classList.toggle('hidden', k !== 'etat');
+    $('oaPanel-aleas').classList.toggle('hidden', k !== 'aleas');
     if (!silent) rerenderMap();
 }
 const oaPinHtml = (color, sel) => `<div class="oa-pin ${sel ? 'sel' : ''}" style="background:${color};color:${textOn(color)}">${BRIDGE_SVG(16)}</div>`;
 function oaIcon(color, sel) { return L.divIcon({ className: 'oa-pin-wrap', html: oaPinHtml(color, sel), iconSize: [28, 28], iconAnchor: [14, 14] }); }
 let OA_MODEL = null;
+const OA_EXPO = new Map();                                          // uid d'ouvrage -> { types, color } pour la vue Aléas
+
+// Position d'un point dans les zones d'aléa (Polygon / MultiPolygon, trous compris)
+function ringHas(x, y, ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+}
+function polyHas(x, y, rings) { return !!rings.length && ringHas(x, y, rings[0]) && !rings.slice(1).some(r => ringHas(x, y, r)); }
+function zoneHas(z, x, y) {
+    const g = z.geometry; if (!g) return false;
+    if (!z._bb2) { const xs = [], ys = []; JSON.stringify(g.coordinates, (k, v) => v), (function walk(a) { if (typeof a[0] === 'number') { xs.push(a[0]); ys.push(a[1]); } else a.forEach(walk); })(g.coordinates); z._bb2 = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
+    const b = z._bb2; if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) return false;
+    return g.type === 'Polygon' ? polyHas(x, y, g.coordinates) : g.type === 'MultiPolygon' ? g.coordinates.some(r => polyHas(x, y, r)) : false;
+}
+function oaAleasOf(f, zones = ASSIGNED.aleas) {
+    if (!f.geometry || f.geometry.type !== 'Point') return [];
+    const [x, y] = f.geometry.coordinates;
+    return zones.filter(z => zoneHas(z, x, y)).map(z => ({ type: nz(z.properties.alea_type), niveau: z.properties.alea_niveau }));
+}
 function oaColorOf(f) {
     if (currentOAView === 'etat' && OA_MODEL) { const c = OA_MODEL.of(f); return c ? c.color : OA_NA; }
+    if (currentOAView === 'aleas') { const e = OA_EXPO.get(uidOf(f)); return e ? e.color : '#94a3b8'; }
     return '#0d9488';
 }
 function refreshOAMarker(uid) { const m = uid && OA_MARKERS.get(uid); if (m) m.setIcon(oaIcon(oaColorOf(m.feature), uid === selectedOAUid)); }
@@ -2374,6 +2539,26 @@ function renderOuvrages(zoom) {
         $('oaMissingDesc').textContent = 'Choisissez la colonne d\'état (champ « Note d\'état de l\'ouvrage ») dans « Tables & champs ».';
         miss.classList.remove('hidden');
     }
+    let zones = ASSIGNED.aleas;
+    OA_EXPO.clear();
+    if (currentOAView === 'aleas') {
+        if (all.length && !zones.length) {
+            $('oaMissingTitle').textContent = 'Couche Aléas naturels non assignée';
+            $('oaMissingDesc').textContent = 'Assignez une table de polygones d\'aléas dans « Tables & champs », rôle « Zonage aléas naturels ».';
+            miss.classList.remove('hidden');
+        }
+        const sel = $('oaAleaSelect').value, cm = aleaColorMap();
+        zones = zones.filter(z => sel === 'ALL' || nz(z.properties.alea_type) === sel);
+        feats.forEach(f => {
+            const types = [...new Set(oaAleasOf(f, zones).map(a => a.type))];
+            if (types.length) OA_EXPO.set(uidOf(f), { types, color: types.length === 1 ? (cm[types[0]] || GREY) : '#334155' });
+        });
+        polygonBgLayerGroup = L.geoJSON({ type: 'FeatureCollection', features: zones }, {
+            pane: 'polygonsPane',
+            style: z => { const c = cm[nz(z.properties.alea_type)] || GREY; return { color: c, weight: 2, fillColor: c, fillOpacity: 0.3 }; },
+            onEachFeature: (z, l) => l.bindTooltip(`Aléa : <strong>${esc(nz(z.properties.alea_type))}</strong>${filled(z.properties.alea_niveau) ? ' (niveau ' + esc(z.properties.alea_niveau) + ')' : ''}`, { sticky: true })
+        }).addTo(map);
+    }
     OA_MODEL = oaEtatModel(feats);
     $('oaEtatCol').textContent = COLMAP.ouvrages.etat || 'non assignée';
 
@@ -2381,7 +2566,8 @@ function renderOuvrages(zoom) {
         const p = f.properties, uid = uidOf(f);
         const mk = L.marker([f.geometry.coordinates[1], f.geometry.coordinates[0]], { pane: 'nodesPane', icon: oaIcon(oaColorOf(f), uid === selectedOAUid), riseOnHover: true });
         mk.feature = f; OA_MARKERS.set(uid, mk);
-        mk.bindTooltip(`<strong>${esc(p.n_ouvrage || 'Ouvrage')}</strong>${p.type ? ' · ' + esc(p.type) : ''}${p.commune ? ' · ' + esc(p.commune) : ''}`, { direction: 'top', offset: [0, -14] });
+        const ex = currentOAView === 'aleas' ? OA_EXPO.get(uid) : null;
+        mk.bindTooltip(`<strong>${esc(p.n_ouvrage || 'Ouvrage')}</strong>${p.type ? ' · ' + esc(p.type) : ''}${p.commune ? ' · ' + esc(p.commune) : ''}${currentOAView === 'aleas' ? '<br>' + (ex ? esc(ex.types.join(' + ')) : 'Hors zone d\'aléa') : ''}`, { direction: 'top', offset: [0, -14] });
         mk.on('click', e => { L.DomEvent.stopPropagation(e); openOA(f, false); });
         return mk;
     })).addTo(map);
@@ -2389,6 +2575,15 @@ function renderOuvrages(zoom) {
     renderOASummaries(feats);
     if (currentOAView === 'etat') {
         updateDynamicLegend({ title: 'État des ouvrages', items: [...OA_MODEL.classes.map(c => ({ color: c.color, label: `${c.label} (${c.count})`, isDot: true }))] });
+    } else if (currentOAView === 'aleas') {
+        const cm = aleaColorMap(), types = [...new Set(zones.map(z => nz(z.properties.alea_type)))].sort((a, b) => a.localeCompare(b, 'fr'));
+        const nOa = t => [...OA_EXPO.values()].filter(e => e.types.length === 1 && e.types[0] === t).length, multi = [...OA_EXPO.values()].filter(e => e.types.length > 1).length;
+        updateDynamicLegend({ title: 'Aléas naturels', items: [
+            ...types.map(t => ({ color: cm[t], label: `${t} · ${nOa(t)} ouvrage${nOa(t) > 1 ? 's' : ''}`, isPoly: true })),
+            ...(multi ? [{ color: '#334155', label: `Plusieurs aléas (${multi})`, isDot: true }] : []),
+            { color: '#94a3b8', label: `Hors zone d'aléa (${feats.length - OA_EXPO.size})`, isDot: true }] });
+        const rows = [...types.map(t => ({ label: t, count: nOa(t), color: cm[t] })), ...(multi ? [{ label: 'Plusieurs aléas', count: multi, color: '#334155' }] : []), { label: 'Hors zone d\'aléa', count: feats.length - OA_EXPO.size, color: '#94a3b8' }];
+        $('oaAleaSummary').innerHTML = feats.length ? `<div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${OA_EXPO.size} ouvrage${OA_EXPO.size > 1 ? 's' : ''} exposé${OA_EXPO.size > 1 ? 's' : ''} sur ${feats.length}</div>` + oaBarRows(rows, feats.length) : '';
     } else {
         updateDynamicLegend({ title: 'Ouvrages d\'art', items: [{ color: '#0d9488', label: `Ouvrage (${feats.length})`, isDot: true }] });
     }
@@ -2442,6 +2637,10 @@ function renderOAPane() {
     if (!COLMAP.ouvrages.etat) etat += '<p class="text-[11px] text-amber-700 pt-1.5">Aucune colonne d\'état assignée : choisissez-la dans « Tables & champs » pour pouvoir la modifier.</p>';
     if (oaEditing) etat += oaEditForm(model, cur);
     h += card('État de l\'ouvrage', etat, etatBtn);
+    if (ASSIGNED.aleas.length && f.geometry) {
+        const al = oaAleasOf(f), cm = aleaColorMap();
+        h += card('Aléas naturels', al.length ? al.map(a => row(a.type, filled(a.niveau) ? 'Niveau ' + a.niveau : 'Zone concernée', cm[a.type])).join('') : '<p class="text-slate-500 py-1">Hors des zones d\'aléa répertoriées.</p>');
+    }
     if (filled(p.obs) && oaClean(p.obs)) h += card('Observations', `<p class="text-slate-700 leading-relaxed">${esc(p.obs)}</p>`);
     const raw = Object.entries(p._raw || {}).filter(([c]) => !/^(?:diag.*?[_ ]?(?:date|note)|cerema)/i.test(c)).sort(([a], [b]) => a.localeCompare(b));
     h += `<details class="bg-slate-50 rounded-xl border border-slate-200/80"><summary class="cursor-pointer p-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">Toutes les colonnes de la table</summary><div class="px-3 pb-2">${raw.map(([c, v]) => row(esc(c), v)).join('')}</div></details>`;
